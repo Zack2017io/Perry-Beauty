@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import CommunityGrid, { type CommunityPhoto } from '@/components/reviews/CommunityGrid';
 import CollectionGrid from '@/components/shop/CollectionGrid';
 import ProductGrid from '@/components/shop/ProductGrid';
 import ShadeGuide from '@/components/shop/ShadeGuide';
@@ -13,6 +14,7 @@ type Section = SectionText &
         | { type: 'collections'; items: CollectionData[] }
         | { type: 'products'; items: ProductCardData[] }
         | { type: 'shades'; items: Option[] }
+        | { type: 'community'; items: CommunityPhoto[] }
     );
 
 export default function Home({ sections }: { sections: Section[] }) {
@@ -41,6 +43,12 @@ function HomeSection({ section }: { section: Section }) {
             return (
                 <ListSection section={section}>
                     <ProductGrid products={section.items} />
+                </ListSection>
+            );
+        case 'community':
+            return (
+                <ListSection section={section}>
+                    <CommunityGrid photos={section.items} />
                 </ListSection>
             );
         case 'shades':

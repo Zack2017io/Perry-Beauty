@@ -5,6 +5,8 @@ import type { SharedProps } from '@/types';
 const sections = [
     { label: 'Orders', href: '/admin/orders', permission: 'sales::orders::view' },
     { label: 'Customers', href: '/admin/customers', permission: 'customers::customers::view' },
+    { label: 'Reviews', href: '/admin/reviews', permission: 'reviews::reviews::moderate' },
+    { label: 'Support', href: '/admin/tickets', permission: 'support::tickets::view' },
     { label: 'Products', href: '/admin/products', permission: 'catalog::products::view' },
     { label: 'Collections', href: '/admin/collections', permission: 'catalog::collections::manage' },
     { label: 'Stock', href: '/admin/stock', permission: 'inventory::stock::view' },

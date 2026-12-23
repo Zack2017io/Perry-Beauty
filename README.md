@@ -27,7 +27,8 @@ Checkout is closed because payments are not connected yet. To test ordering on
 your machine, set `CHECKOUT_OPEN=true` in `.env`. It is ignored in production.
 
 `composer dev` raises PHP's upload limits with `config/php/uploads.ini`. Set the
-same limits in production, or product photos over 2 MB will be refused.
+same limits in production, or product photos over 2 MB and customers' videos will
+be refused.
 
 The admin is at `/admin`. All users must set up an authenticator app on first
 sign-in. The shop is at `/`. With `MAIL_MAILER=log`,
@@ -51,6 +52,13 @@ records, created and named in the admin. Never check a role name in code.
 - `Customers`: shop accounts and saved addresses. They have their own table and
   sign-in, separate from the users of the admin
 - `Sales`: bag, checkout, orders, shipping zones
+- `Reviews`: product reviews, checked in the admin before they are shown
+- `Support`: the Help & Feedback page and its tickets
+
+Photos and videos from customers go through `CustomerMedia`. They stay in private
+storage (`storage/app/private`, include it in backups) and a controller decides
+who may open them. Photos are drawn again to remove hidden details such as where
+they were taken. Videos are kept as they were sent.
 
 A module adds shop pages in `Routes/shop.php`, which use the `shop` middleware
 group. Prices and totals are always worked out on the server, in whole cents

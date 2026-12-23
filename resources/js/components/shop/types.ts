@@ -21,6 +21,8 @@ export type ProductCardData = {
     hasPriceRange: boolean;
     swatches: Value[];
     isAvailable: boolean;
+    rating_average: string | null;
+    rating_count: number;
 };
 
 export type CollectionData = { id: number; name: string; slug: string; description: string | null; photoUrl: string | null };

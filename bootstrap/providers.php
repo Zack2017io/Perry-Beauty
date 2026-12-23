@@ -6,8 +6,10 @@ use Modules\Core\Providers\AuthServiceProvider;
 use Modules\Core\Providers\CoreServiceProvider;
 use Modules\Customers\Providers\CustomersServiceProvider;
 use Modules\Inventory\Providers\InventoryServiceProvider;
+use Modules\Reviews\Providers\ReviewsServiceProvider;
 use Modules\Sales\Providers\SalesServiceProvider;
 use Modules\Storefront\Providers\StorefrontServiceProvider;
+use Modules\Support\Providers\SupportServiceProvider;
 
 return [
     AppServiceProvider::class,
@@ -18,4 +20,6 @@ return [
     StorefrontServiceProvider::class,
     CustomersServiceProvider::class,
     SalesServiceProvider::class,
+    ReviewsServiceProvider::class,
+    SupportServiceProvider::class,
 ];

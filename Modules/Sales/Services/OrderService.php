@@ -37,9 +37,7 @@ class OrderService
             AuditEvent::record('order.updated', $order, ['before' => ['status' => $before], 'after' => ['status' => $status, ...$tracking]]);
         });
 
-        if ($status !== OrderStatus::Delivered) {
-            Notification::route('mail', $order->email)->notify(new OrderUpdate($order));
-        }
+        Notification::route('mail', $order->email)->notify(new OrderUpdate($order));
     }
 
     private function returnStock(Order $order): void

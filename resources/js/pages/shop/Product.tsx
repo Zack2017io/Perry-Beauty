@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ReviewList from '@/components/reviews/ReviewList';
 import AddToBag from '@/components/shop/AddToBag';
 import OptionPicker from '@/components/shop/OptionPicker';
 import PhotoGallery from '@/components/shop/PhotoGallery';
@@ -23,6 +24,9 @@ export default function Product({ product, related }: { product: ProductDetails;
         <ShopLayout title={product.name} description={product.description}>
             <ShopSection>
                 <Details key={product.slug} product={product} />
+            </ShopSection>
+            <ShopSection heading="Reviews">
+                <ReviewList key={product.slug} productSlug={product.slug} />
             </ShopSection>
             {related.length > 0 && (
                 <ShopSection heading="You may also like">

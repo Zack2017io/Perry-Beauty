@@ -8,6 +8,7 @@ enum SectionType: string
     case Collections = 'collections';
     case Products = 'products';
     case Shades = 'shades';
+    case Community = 'community';
     case Campaign = 'campaign';
 
     public function label(): string
@@ -17,6 +18,7 @@ enum SectionType: string
             self::Collections => 'All collections',
             self::Products => 'Products',
             self::Shades => 'Shade guide',
+            self::Community => 'Photos from customer reviews',
             self::Campaign => 'Campaign: photo beside text',
         };
     }
@@ -24,6 +26,6 @@ enum SectionType: string
     /** Sections that list records are left out of the shop while there is nothing to list. */
     public function listsRecords(): bool
     {
-        return in_array($this, [self::Collections, self::Products, self::Shades], true);
+        return in_array($this, [self::Collections, self::Products, self::Shades, self::Community], true);
     }
 }

@@ -13,7 +13,7 @@ use Modules\Sales\Models\Order;
 use Modules\Sales\Models\OrderItem;
 
 /**
- * Tells a customer their order was placed, shipped or cancelled.
+ * Tells a customer their order was placed, shipped, delivered or cancelled.
  */
 class OrderUpdate extends Notification implements ShouldQueue
 {
@@ -33,7 +33,7 @@ class OrderUpdate extends Notification implements ShouldQueue
         $summary = match ($this->order->status) {
             OrderStatus::Placed => 'Thank you. We have received your order.',
             OrderStatus::Shipped => 'Your order is on its way.',
-            OrderStatus::Delivered => 'Your order was delivered.',
+            OrderStatus::Delivered => 'Your order was delivered. Tell us what you think: you can review each item from your order page.',
             OrderStatus::Cancelled => 'Your order was cancelled.',
         };
 

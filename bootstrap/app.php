@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
             HandleInertiaRequests::class,
         ]);
-        $middleware->redirectGuestsTo(fn (Request $request): string => route($request->is('account*') ? 'shop.account.login' : 'login'));
+        $middleware->redirectGuestsTo(fn (Request $request): string => route($request->is('admin', 'admin/*') ? 'login' : 'shop.account.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

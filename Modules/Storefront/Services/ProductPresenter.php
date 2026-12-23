@@ -35,7 +35,7 @@ class ProductPresenter
             $prices = $variants->pluck('price')->sort()->values();
 
             return [
-                ...$product->only(['id', 'name', 'slug']),
+                ...$product->only(['id', 'name', 'slug', 'rating_average', 'rating_count']),
                 'photo' => $this->photo($product->photos->first()),
                 'price' => $prices->first(),
                 'hasPriceRange' => $prices->first() !== $prices->last(),

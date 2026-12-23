@@ -3,6 +3,7 @@
 namespace Modules\Storefront\Services;
 
 use Modules\Core\Services\PublicFiles;
+use Modules\Storefront\Contracts\CommunityPhotos;
 use Modules\Storefront\Enums\SectionType;
 use Modules\Storefront\Models\HomeSection;
 use Modules\Storefront\Repositories\ShopProducts;
@@ -11,8 +12,11 @@ class HomePage
 {
     private const PRODUCT_COUNT = 8;
 
+    private const PHOTO_COUNT = 8;
+
     public function __construct(
         private readonly CollectionPresenter $collections,
+        private readonly CommunityPhotos $communityPhotos,
         private readonly OptionGuide $optionGuide,
         private readonly ProductPresenter $presenter,
         private readonly PublicFiles $files,
@@ -39,6 +43,7 @@ class HomePage
             SectionType::Collections => $this->collections->visible(),
             SectionType::Products => $this->presenter->cards($this->products->newest(self::PRODUCT_COUNT, $section->collection_id)),
             SectionType::Shades => $this->optionGuide->shades(),
+            SectionType::Community => $this->communityPhotos->latest(self::PHOTO_COUNT),
             default => [],
         };
     }

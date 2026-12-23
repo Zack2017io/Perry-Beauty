@@ -5,6 +5,7 @@ namespace Modules\Sales\Http\Controllers;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Sales\Enums\OrderStatus;
 use Modules\Sales\Models\Order;
 use Modules\Sales\Services\OrderPresenter;
 
@@ -25,6 +26,9 @@ class CustomerOrderController
     {
         $order = Order::query()->where('token', $token)->firstOrFail();
 
-        return Inertia::render('shop/Order', ['order' => $this->presenter->details($order)]);
+        return Inertia::render('shop/Order', [
+            'order' => $this->presenter->details($order),
+            'reviewUrl' => in_array($order->status, OrderStatus::reviewable(), true) ? "/orders/{$token}/review" : null,
+        ]);
     }
 }

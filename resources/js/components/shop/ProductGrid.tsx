@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useMoney } from '@/lib/money';
+import Stars from '@/components/reviews/Stars';
 import Swatch from './Swatch';
 import type { ProductCardData } from './types';
 
@@ -34,6 +35,11 @@ function ProductCard({ product }: { product: ProductCardData }) {
                 {money(product.price)}
                 {!product.isAvailable && ' · Sold out'}
             </p>
+            {product.rating_count > 0 && (
+                <p className="mt-1 text-sm">
+                    <Stars rating={Number(product.rating_average)} /> <span className="sr-only">from</span> ({product.rating_count})
+                </p>
+            )}
             {swatches.length > 0 && (
                 <p className="mt-3 flex items-center gap-1.5 text-xs">
                     <span className="sr-only">{swatches.length} shades</span>

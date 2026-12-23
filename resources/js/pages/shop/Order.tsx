@@ -10,7 +10,7 @@ const messages: Record<OrderStatus, string> = {
     cancelled: 'This order was cancelled.',
 };
 
-export default function Order({ order }: { order: OrderDetails }) {
+export default function Order({ order, reviewUrl }: { order: OrderDetails; reviewUrl: string | null }) {
     return (
         <ShopLayout title={`Order ${order.id}`}>
             <Head>
@@ -25,7 +25,7 @@ export default function Order({ order }: { order: OrderDetails }) {
                         </p>
                         <Tracking order={order} />
                     </div>
-                    <OrderContents order={order} />
+                    <OrderContents order={order} reviewUrl={reviewUrl} />
                     <div>
                         <h2 className="mb-2 font-semibold">Delivery address</h2>
                         <AddressText address={order.address} />

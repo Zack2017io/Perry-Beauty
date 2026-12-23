@@ -9,6 +9,12 @@ enum OrderStatus: string
     case Delivered = 'delivered';
     case Cancelled = 'cancelled';
 
+    /** @return list<self> When the customer has the items, or soon will, and may review them. */
+    public static function reviewable(): array
+    {
+        return [self::Shipped, self::Delivered];
+    }
+
     /** @return list<self> */
     public function next(): array
     {

@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import type { Address } from '@/components/shop/AddressFields';
 import { useMoney } from '@/lib/money';
@@ -23,7 +24,7 @@ export type OrderDetails = OrderSummary & {
 };
 
 /** What was ordered and what it cost, for the customer and for the admin. */
-export function OrderContents({ order }: { order: OrderDetails }) {
+export function OrderContents({ order, reviewUrl }: { order: OrderDetails; reviewUrl?: string | null }) {
     const money = useMoney(order.currency);
 
     return (
@@ -39,6 +40,11 @@ export function OrderContents({ order }: { order: OrderDetails }) {
                             <p>
                                 {item.quantity} × {money(item.price)}
                             </p>
+                            {reviewUrl && (
+                                <Link href={`${reviewUrl}/${item.id}`} className="flex min-h-11 items-center underline">
+                                    Write a review
+                                </Link>
+                            )}
                         </div>
                         <p>{money(item.total)}</p>
                     </li>

@@ -23,9 +23,13 @@ class ClientStorefrontSeeder extends Seeder
         [SectionType::Collections, 'Explore Our Collections', null, null],
         [SectionType::Products, 'The Signature Edit', 'Shop All', '/products'],
         [SectionType::Shades, 'Discover Your Shade', 'Color Guide', '/shades'],
+        [SectionType::Community, 'The Perri Beauty Community', 'Customer Reviews', '/reviews'],
     ];
 
-    private const HEADER = ['Shop All' => '/products', 'Collections' => '/collections', 'Color Guide' => '/shades'];
+    private const MENUS = [
+        'header' => ['Shop All' => '/products', 'Collections' => '/collections', 'Color Guide' => '/shades'],
+        'footer' => ['Customer Reviews' => '/reviews', 'Help & Feedback' => '/help'],
+    ];
 
     public function run(): void
     {
@@ -36,8 +40,10 @@ class ClientStorefrontSeeder extends Seeder
             $this->addSections();
         }
 
-        if (MenuLink::query()->doesntExist()) {
-            $this->addMenu();
+        foreach (MenuPlace::cases() as $place) {
+            if (MenuLink::query()->where('place', $place)->doesntExist()) {
+                $this->addMenu($place);
+            }
         }
     }
 
@@ -55,10 +61,12 @@ class ClientStorefrontSeeder extends Seeder
         }
     }
 
-    private function addMenu(): void
+    private function addMenu(MenuPlace $place): void
     {
-        foreach (array_keys(self::HEADER) as $position => $label) {
-            MenuLink::query()->create(['place' => MenuPlace::Header, 'label' => $label, 'url' => self::HEADER[$label], 'position' => $position]);
+        $links = self::MENUS[$place->value];
+
+        foreach (array_keys($links) as $position => $label) {
+            MenuLink::query()->create(['place' => $place, 'label' => $label, 'url' => $links[$label], 'position' => $position]);
         }
     }
 }
