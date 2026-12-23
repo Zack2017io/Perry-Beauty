@@ -7,7 +7,9 @@ import type { Paginated, SharedProps } from '@/types';
 type Customer = { id: number; name: string; email: string; created_at: string };
 
 export default function Customers({ customers, search }: { customers: Paginated<Customer>; search: string }) {
-    const canViewOrders = !!usePage<SharedProps>().props.auth?.permissions.includes('sales::orders::view');
+    const permissions = usePage<SharedProps>().props.auth?.permissions ?? [];
+    const canViewOrders = permissions.includes('sales::orders::view');
+    const canManagePoints = permissions.includes('loyalty::points::manage');
 
     return (
         <AdminLayout title="Customers">
@@ -15,7 +17,7 @@ export default function Customers({ customers, search }: { customers: Paginated<
             {customers.data.length === 0 ? (
                 <p>No customers found.</p>
             ) : (
-                <Table headings={['Name', 'Email', 'Joined']}>
+                <Table headings={['Name', 'Email', 'Joined', ...(canManagePoints ? ['Loyalty'] : [])]}>
                     {customers.data.map((customer) => (
                         <tr key={customer.id}>
                             <td>
@@ -25,6 +27,13 @@ export default function Customers({ customers, search }: { customers: Paginated<
                             </td>
                             <td>{customer.email}</td>
                             <td>{new Date(customer.created_at).toLocaleDateString()}</td>
+                            {canManagePoints && (
+                                <td>
+                                    <RecordLink href={`/admin/customers/${customer.id}/points`} enabled>
+                                        Points<span className="sr-only"> of {customer.name}</span>
+                                    </RecordLink>
+                                </td>
+                            )}
                         </tr>
                     ))}
                 </Table>

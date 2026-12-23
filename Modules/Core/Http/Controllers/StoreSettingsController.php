@@ -18,7 +18,7 @@ class StoreSettingsController
     public function edit(): Response
     {
         return Inertia::render('admin/Settings', [
-            'settings' => Arr::except($this->settings->all(), 'logo_path'),
+            'settings' => Arr::except($this->settings->all(), ['logo_path', 'loyalty']),
             'modules' => config('modules'),
         ]);
     }

@@ -8,6 +8,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\AuditEvent;
 use Modules\Core\Support\Money;
 use Modules\Payments\Services\StripeGateway;
+use Modules\Sales\Events\OrderChanged;
 use Modules\Sales\Models\Order;
 use RuntimeException;
 
@@ -42,6 +43,7 @@ class OrderRefunds
 
             // The money is on its way, so a report that fails must not undo this.
             rescue(fn () => $this->taxes->reverse($order, $refunded - Money::cents($before)));
+            OrderChanged::dispatch($order);
         });
     }
 

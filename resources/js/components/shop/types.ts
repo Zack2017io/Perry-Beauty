@@ -12,6 +12,7 @@ export type ShopProps = SharedProps & {
         menus: { header: MenuLink[]; footer: MenuLink[] };
     };
     bag: { count: number; canCheckout: boolean };
+    hasRewards: boolean;
     customer: { name: string; email: string } | null;
 };
 

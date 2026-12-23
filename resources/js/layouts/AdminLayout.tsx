@@ -12,6 +12,7 @@ const sections = [
     { label: 'Stock', href: '/admin/stock', permission: 'inventory::stock::view' },
     { label: 'Discounts', href: '/admin/discounts', permission: 'sales::discounts::manage' },
     { label: 'Gift cards', href: '/admin/gift-cards', permission: 'sales::gift-cards::manage' },
+    { label: 'Loyalty', href: '/admin/loyalty', permission: 'loyalty::program::manage' },
     { label: 'Shipping', href: '/admin/shipping', permission: 'sales::shipping::manage' },
     { label: 'Payments', href: '/admin/payments', permission: 'payments::settings::manage' },
     { label: 'Shop content', href: '/admin/content', permission: 'storefront::content::manage' },

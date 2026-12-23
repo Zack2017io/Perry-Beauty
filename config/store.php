@@ -31,5 +31,7 @@ return [
     'bag_days' => 60,
     // New gift cards expire after this many months. Null means never.
     'gift_card_months' => null,
+    // Changed on its own page in the admin, under Loyalty.
+    'loyalty' => ['is_on' => false, 'points_per_unit' => '1', 'rewards' => []],
     'disabled_modules' => [],
 ];

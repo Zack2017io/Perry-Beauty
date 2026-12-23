@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import type { ShopProps } from '@/components/shop/types';
 import ShopLayout, { ShopSection } from '@/layouts/ShopLayout';
 
 const links = [
@@ -8,13 +9,14 @@ const links = [
 ];
 
 export default function AccountLayout({ title, children }: { title: string; children: ReactNode }) {
-    const { url } = usePage();
+    const { url, props } = usePage<ShopProps>();
+    const shown = props.hasRewards ? [...links, { label: 'Rewards', href: '/account/rewards' }] : links;
 
     return (
         <ShopLayout title={title}>
             <ShopSection heading={title} level="h1">
                 <nav aria-label="Account" className="mb-10 flex flex-wrap gap-x-8 border-b border-primary/20 text-sm">
-                    {links.map(({ label, href }) => (
+                    {shown.map(({ label, href }) => (
                         <Link
                             key={href}
                             href={href}

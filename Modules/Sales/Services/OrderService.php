@@ -10,6 +10,7 @@ use Modules\Core\Support\Money;
 use Modules\Inventory\Services\StockService;
 use Modules\Payments\DTOs\Payment;
 use Modules\Sales\Enums\OrderStatus;
+use Modules\Sales\Events\OrderChanged;
 use Modules\Sales\Models\Cart;
 use Modules\Sales\Models\CartItem;
 use Modules\Sales\Models\GiftCard;
@@ -92,6 +93,8 @@ class OrderService
             if ($status === OrderStatus::Cancelled && $order->isPaid()) {
                 $this->refunds->refund($order);
             }
+
+            OrderChanged::dispatch($order);
         });
 
         Notification::route('mail', $order->email)->notify(new OrderUpdate($order));

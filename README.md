@@ -63,6 +63,8 @@ records, created and named in the admin. Never check a role name in code.
 - `Customers`: shop accounts and saved addresses. They have their own table and
   sign-in, separate from the users of the admin
 - `Sales`: bag, checkout, orders, shipping zones, discounts, gift cards
+- `Loyalty`: points for orders, swapped for one-time discount codes. It listens to
+  the `OrderChanged` event of Sales; Sales must never use Loyalty
 - `Payments`: the store's Stripe key and the only class that talks to Stripe
 - `Reviews`: product reviews, checked in the admin before they are shown
 - `Support`: the Help & Feedback page and its tickets

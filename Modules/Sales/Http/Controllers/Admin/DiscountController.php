@@ -19,7 +19,7 @@ class DiscountController
     public function index(): Response
     {
         return Inertia::render('admin/discounts/Index', [
-            'discounts' => Discount::query()->withCount('orders')->latest('id')->paginate(50)
+            'discounts' => Discount::query()->whereNull('customer_id')->withCount('orders')->latest('id')->paginate(50)
                 ->through(fn (Discount $discount): array => $discount->only([
                     'id', 'name', 'code', 'kind', 'value', 'usage_limit', 'is_active', 'starts_at', 'ends_at', 'orders_count',
                 ])),

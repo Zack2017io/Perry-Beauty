@@ -10,7 +10,7 @@ use Modules\Sales\Enums\OrderStatus;
 
 #[Fillable([
     'name', 'code', 'kind', 'value', 'product_ids', 'collection_ids', 'minimum_subtotal', 'minimum_quantity',
-    'usage_limit', 'once_per_customer', 'is_active', 'starts_at', 'ends_at',
+    'usage_limit', 'once_per_customer', 'is_active', 'starts_at', 'ends_at', 'customer_id',
 ])]
 class Discount extends Model
 {
