@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Modules\Core\Services\PermissionRegistry;
+use Modules\Core\Services\StoreSettings;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -16,7 +18,14 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            //
+            'store' => fn (StoreSettings $settings): array => [
+                'name' => $settings->get('name'),
+                'logoUrl' => $settings->logoUrl(),
+            ],
+            'auth' => fn (PermissionRegistry $registry): ?array => ($user = $request->user('web')) ? [
+                'name' => $user->name,
+                'permissions' => $user->hasFullAccess() ? $registry->values() : $user->permissions(),
+            ] : null,
         ];
     }
 }

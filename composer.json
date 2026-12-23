@@ -12,6 +12,7 @@
         "php": "^8.4.1",
         "ext-pdo_pgsql": "*",
         "inertiajs/inertia-laravel": "^3.8",
+        "laravel/fortify": "^1.45",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0"
     },
@@ -27,6 +28,7 @@
     "autoload": {
         "psr-4": {
             "App\\": "app/",
+            "Modules\\": "Modules/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
         }

@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/cormorant-garamond';
+
+/* The --brand-* values come from the store settings, set in app.blade.php. */
+@theme inline {
+    --color-background: var(--brand-background);
+    --color-primary: var(--brand-primary);
+    --color-accent: var(--brand-accent);
+    --color-campaign: var(--brand-campaign);
+    --color-surface: var(--brand-surface);
+    --color-contrast: var(--brand-contrast);
+    --font-sans: 'DM Sans Variable', sans-serif;
+    --font-display: 'Cormorant Garamond Variable', serif;
+}
+
+@layer base {
+    body {
+        @apply bg-background text-primary antialiased;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-primary;
+    }
+}
+
+/* One animation is the entrance, the reading time and the exit, so pausing it on hover keeps the card open. */
+@keyframes notification {
+    0%,
+    100% {
+        opacity: 0;
+        transform: translateX(var(--notification-slide, 2rem));
+    }
+
+    4%,
+    95% {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.notification {
+    animation: notification 6s ease-out forwards;
+
+    &:hover,
+    &:focus-within {
+        animation-play-state: paused;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        --notification-slide: 0;
+    }
+}
