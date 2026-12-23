@@ -15,6 +15,7 @@ use Modules\Sales\DTOs\BagDiscount;
 use Modules\Sales\DTOs\BagLine;
 use Modules\Sales\DTOs\CheckoutData;
 use Modules\Sales\Enums\OrderStatus;
+use Modules\Sales\Events\OrderReserved;
 use Modules\Sales\Models\Cart;
 use Modules\Sales\Models\Discount;
 use Modules\Sales\Models\Order;
@@ -98,6 +99,7 @@ class CheckoutService
 
             $order = $this->createOrder($data, $cart, $lines, $rate, $discount);
             $this->addItems($order, $lines, $discount);
+            OrderReserved::dispatch($order);
 
             return $order;
         });

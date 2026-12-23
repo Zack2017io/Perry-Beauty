@@ -33,5 +33,15 @@ return [
     'gift_card_months' => null,
     // Changed on its own page in the admin, under Loyalty.
     'loyalty' => ['is_on' => false, 'points_per_unit' => '1', 'rewards' => []],
+    // Changed on its own page in the admin, under Ambassadors.
+    'ambassadors' => [
+        'is_on' => false,
+        'intro' => null,
+        'commission_percentage' => null,
+        'discount_percentage' => null,
+        'link_days' => 30,
+        'days_to_wait' => 30,
+        'minimum_payout' => '0',
+    ],
     'disabled_modules' => [],
 ];

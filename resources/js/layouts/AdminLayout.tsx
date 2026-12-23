@@ -13,6 +13,7 @@ const sections = [
     { label: 'Discounts', href: '/admin/discounts', permission: 'sales::discounts::manage' },
     { label: 'Gift cards', href: '/admin/gift-cards', permission: 'sales::gift-cards::manage' },
     { label: 'Loyalty', href: '/admin/loyalty', permission: 'loyalty::program::manage' },
+    { label: 'Ambassadors', href: '/admin/ambassadors', permission: 'ambassadors::ambassadors::manage' },
     { label: 'Shipping', href: '/admin/shipping', permission: 'sales::shipping::manage' },
     { label: 'Payments', href: '/admin/payments', permission: 'payments::settings::manage' },
     { label: 'Shop content', href: '/admin/content', permission: 'storefront::content::manage' },

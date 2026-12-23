@@ -20,6 +20,10 @@ return [
     'order_gift_cards' => ['label' => 'Email and order page: only gift cards were ordered', 'text' => 'Thank you for your order. Your gift card comes in a separate email.'],
     'gift_card_subject' => ['label' => 'Subject of the gift card email', 'text' => '{store}: your gift card'],
     'gift_card_email' => ['label' => 'Email: gift card', 'text' => 'Here is your gift card. Type the code in your bag or at checkout to pay with it. Keep it safe: anyone who has the code can use it.'],
+    'ambassador_subject' => ['label' => 'Subject of every email to ambassadors', 'text' => '{store}: ambassador program'],
+    'ambassador_approved_email' => ['label' => 'Email: ambassador approved', 'text' => 'Welcome! You are now one of our ambassadors. Your link is on your ambassador page.'],
+    'ambassador_declined_email' => ['label' => 'Email: ambassador application declined', 'text' => 'Thank you for your interest in our ambassador program. We cannot accept your application at this time.'],
+    'ambassador_paid_email' => ['label' => 'Email: ambassador paid', 'text' => 'We have sent you your commission. The details are on your ambassador page.'],
     'ticket_received_email' => ['label' => 'Email: help request received', 'text' => 'We have received your message and will answer as soon as we can.'],
     'ticket_answered_email' => ['label' => 'Email: help request answered', 'text' => 'We have answered your help request.'],
 ];

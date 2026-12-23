@@ -13,6 +13,7 @@ export type ShopProps = SharedProps & {
     };
     bag: { count: number; canCheckout: boolean };
     hasRewards: boolean;
+    hasAmbassadors: boolean;
     customer: { name: string; email: string } | null;
 };
 

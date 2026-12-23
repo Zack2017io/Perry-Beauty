@@ -65,6 +65,9 @@ records, created and named in the admin. Never check a role name in code.
 - `Sales`: bag, checkout, orders, shipping zones, discounts, gift cards
 - `Loyalty`: points for orders, swapped for one-time discount codes. It listens to
   the `OrderChanged` event of Sales; Sales must never use Loyalty
+- `Ambassadors`: applications, personal links and codes, commission and payouts. It
+  listens to `OrderReserved` and `OrderChanged`; Sales must never use it. Payouts are
+  only recorded: the store sends the money itself
 - `Payments`: the store's Stripe key and the only class that talks to Stripe
 - `Reviews`: product reviews, checked in the admin before they are shown
 - `Support`: the Help & Feedback page and its tickets

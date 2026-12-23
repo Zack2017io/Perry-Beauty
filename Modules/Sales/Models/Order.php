@@ -63,6 +63,27 @@ class Order extends Model
         return $this->payment_id !== null || (float) $this->gift_card_total > 0;
     }
 
+    public function isOnItsWay(): bool
+    {
+        return in_array($this->status, [OrderStatus::Shipped, OrderStatus::Delivered], true);
+    }
+
+    /** The items after discount in the store's own currency, for rewards. Gift cards count when they are spent. */
+    public function baseGoodsCents(): int
+    {
+        $cents = $this->items->where('is_gift_card', false)->sum(fn (OrderItem $item): int => Money::cents($item->total) - Money::cents($item->discount));
+
+        return (int) round($cents / (float) $this->exchange_rate);
+    }
+
+    /** From 1 when nothing was refunded to 0 when everything was. */
+    public function keptShare(): float
+    {
+        $total = Money::cents($this->total);
+
+        return $total > 0 ? ($total - Money::cents($this->refunded_total)) / $total : 1.0;
+    }
+
     /** Then there is nothing to ship. */
     public function hasOnlyGiftCards(): bool
     {

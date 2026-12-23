@@ -24,7 +24,7 @@ class MessageController
     public function update(Request $request): RedirectResponse
     {
         $rules = array_fill_keys(array_keys(config('messages')), ['nullable', 'string', 'max:2000']);
-        $this->messages->update($request->validate([...$rules, ...array_fill_keys(['order_subject', 'gift_card_subject'], ['nullable', 'string', 'max:150'])]));
+        $this->messages->update($request->validate([...$rules, ...array_fill_keys(['order_subject', 'gift_card_subject', 'ambassador_subject'], ['nullable', 'string', 'max:150'])]));
         Notify::success('Messages saved.');
 
         return to_route('admin.messages.edit');

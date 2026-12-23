@@ -10,7 +10,11 @@ const links = [
 
 export default function AccountLayout({ title, children }: { title: string; children: ReactNode }) {
     const { url, props } = usePage<ShopProps>();
-    const shown = props.hasRewards ? [...links, { label: 'Rewards', href: '/account/rewards' }] : links;
+    const shown = [
+        ...links,
+        ...(props.hasRewards ? [{ label: 'Rewards', href: '/account/rewards' }] : []),
+        ...(props.hasAmbassadors ? [{ label: 'Ambassador', href: '/account/ambassador' }] : []),
+    ];
 
     return (
         <ShopLayout title={title}>

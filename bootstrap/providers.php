@@ -1,6 +1,7 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use Modules\Ambassadors\Providers\AmbassadorsServiceProvider;
 use Modules\Catalog\Providers\CatalogServiceProvider;
 use Modules\Core\Providers\AuthServiceProvider;
 use Modules\Core\Providers\CoreServiceProvider;
@@ -24,6 +25,7 @@ return [
     PaymentsServiceProvider::class,
     SalesServiceProvider::class,
     LoyaltyServiceProvider::class,
+    AmbassadorsServiceProvider::class,
     ReviewsServiceProvider::class,
     SupportServiceProvider::class,
 ];

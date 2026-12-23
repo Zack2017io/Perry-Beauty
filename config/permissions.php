@@ -1,5 +1,6 @@
 <?php
 
+use Modules\Ambassadors\Enums\AmbassadorPermission;
 use Modules\Catalog\Enums\CatalogPermission;
 use Modules\Core\Enums\CorePermission;
 use Modules\Customers\Enums\CustomerPermission;
@@ -18,6 +19,7 @@ return [
     SalesPermission::class,
     CustomerPermission::class,
     LoyaltyPermission::class,
+    AmbassadorPermission::class,
     PaymentPermission::class,
     ReviewPermission::class,
     SupportPermission::class,

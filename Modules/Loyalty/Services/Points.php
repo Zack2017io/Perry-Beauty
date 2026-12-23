@@ -7,15 +7,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\AuditEvent;
-use Modules\Core\Support\Money;
 use Modules\Customers\Models\Customer;
 use Modules\Loyalty\Enums\PointReason;
 use Modules\Loyalty\Models\PointEntry;
 use Modules\Sales\Enums\DiscountKind;
-use Modules\Sales\Enums\OrderStatus;
 use Modules\Sales\Models\Discount;
 use Modules\Sales\Models\Order;
-use Modules\Sales\Models\OrderItem;
 
 class Points
 {
@@ -39,7 +36,7 @@ class Points
             $entries = PointEntry::query()->where('order_id', $order->id)->get();
             // Later refunds count from what the order earned, even if the rules have changed or the program is off.
             $whole = $entries->max('order_points') ?? $this->newPoints($order);
-            $change = $this->withoutRefunds($order, $whole) - $entries->sum('points');
+            $change = (int) floor(round($whole * $order->keptShare(), 4)) - $entries->sum('points');
 
             if ($change !== 0) {
                 PointEntry::query()->create([
@@ -94,22 +91,11 @@ class Points
         });
     }
 
-    /** Once it is on its way, for the items only: no delivery, tax or gift cards, which earn points when spent. */
+    /** Once it is on its way, for the items only. */
     private function newPoints(Order $order): int
     {
-        if (! $this->program->isOn() || ! in_array($order->status, [OrderStatus::Shipped, OrderStatus::Delivered], true)) {
-            return 0;
-        }
-
-        $cents = $order->items->where('is_gift_card', false)->sum(fn (OrderItem $item): int => Money::cents($item->total) - Money::cents($item->discount));
-
-        return (int) floor(round($cents / 100 / (float) $order->exchange_rate * $this->program->pointsPerUnit(), 4));
-    }
-
-    private function withoutRefunds(Order $order, int $points): int
-    {
-        $total = Money::cents($order->total);
-
-        return $total > 0 ? (int) floor(round($points * ($total - Money::cents($order->refunded_total)) / $total, 4)) : $points;
+        return $this->program->isOn() && $order->isOnItsWay()
+            ? (int) floor(round($order->baseGoodsCents() / 100 * $this->program->pointsPerUnit(), 4))
+            : 0;
     }
 }
