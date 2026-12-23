@@ -8,6 +8,7 @@ use Inertia\Inertia;
 use Modules\Core\Services\StoreSettings;
 use Modules\Storefront\Enums\MenuPlace;
 use Modules\Storefront\Models\MenuLink;
+use Modules\Storefront\Services\ShopCurrency;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -15,7 +16,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ShareShopLayout
 {
-    public function __construct(private readonly StoreSettings $settings) {}
+    public function __construct(
+        private readonly ShopCurrency $currency,
+        private readonly StoreSettings $settings,
+    ) {}
 
     /** @param  Closure(Request): Response  $next */
     public function handle(Request $request, Closure $next): Response
@@ -24,6 +28,8 @@ class ShareShopLayout
             'tagline' => $this->settings->get('tagline'),
             'announcement' => $this->settings->get('announcement'),
             'supportEmail' => $this->settings->get('support_email'),
+            'currency' => $this->currency->code(),
+            'currencies' => $this->currency->choices(),
             'menus' => $this->menus(),
         ]);
 

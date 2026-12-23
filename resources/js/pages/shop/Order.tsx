@@ -4,6 +4,7 @@ import AddressText from '@/components/shop/AddressText';
 import ShopLayout, { ShopSection } from '@/layouts/ShopLayout';
 
 const messages: Record<OrderStatus, string> = {
+    unpaid: 'We are waiting for your payment to be confirmed. If you have paid, look here again in a minute.',
     placed: 'Thank you. We have received your order.',
     shipped: 'Your order is on its way.',
     delivered: 'Your order was delivered.',

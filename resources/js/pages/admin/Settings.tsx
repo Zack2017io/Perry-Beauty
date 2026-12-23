@@ -1,8 +1,8 @@
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
+import CurrencyFields from '@/components/CurrencyFields';
 import { Button, Card, Checkbox, Field } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
-import { listError } from '@/lib/forms';
 
 type Props = {
     settings: {
@@ -13,6 +13,9 @@ type Props = {
         colors: Record<string, string>;
         currencies: string[];
         default_currency: string;
+        exchange_rates: Record<string, string>;
+        automatic_rates: string[];
+        rates_updated_at: string | null;
         low_stock_threshold: number;
         disabled_modules: string[];
     };
@@ -59,17 +62,7 @@ export default function Settings({ settings, modules }: Props) {
                             </div>
                         </Card>
                         <Card title="Currencies">
-                            <div className="max-w-md space-y-5">
-                                <Field
-                                    label="Store currencies"
-                                    name="currencies"
-                                    defaultValue={settings.currencies.join(', ')}
-                                    required
-                                    hint="Three-letter codes, separated by commas."
-                                    error={listError(errors, 'currencies')}
-                                />
-                                <Field label="Default currency" name="default_currency" defaultValue={settings.default_currency} required hint="Product prices are in this currency. Changing it does not convert them." error={errors.default_currency} />
-                            </div>
+                            <CurrencyFields settings={settings} errors={errors} />
                         </Card>
                         <Card title="Features">
                             {Object.entries(modules).map(([module, label]) => (

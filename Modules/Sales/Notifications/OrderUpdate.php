@@ -34,7 +34,9 @@ class OrderUpdate extends Notification implements ShouldQueue
             OrderStatus::Placed => 'Thank you. We have received your order.',
             OrderStatus::Shipped => 'Your order is on its way.',
             OrderStatus::Delivered => 'Your order was delivered. Tell us what you think: you can review each item from your order page.',
-            OrderStatus::Cancelled => 'Your order was cancelled.',
+            OrderStatus::Cancelled => $this->order->payment_id
+                ? 'Your order was cancelled. We have sent your money back, which can take up to 10 days to reach you.'
+                : 'Your order was cancelled.',
         };
 
         return (new MailMessage)

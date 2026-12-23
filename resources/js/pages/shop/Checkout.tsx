@@ -10,14 +10,15 @@ import type { BagContents } from './Bag';
 
 type Rate = { id: number; name: string; price: string; delivery_estimate: string | null };
 type Destination = { code: string; name: string; rates: Rate[] };
-type Props = { contents: BagContents; destinations: Destination[]; addresses: SavedAddress[] };
+type Props = { contents: BagContents; destinations: Destination[]; addresses: SavedAddress[]; left: { email: string; address: Omit<SavedAddress, 'id'> } | null };
 
-export default function Checkout({ contents, destinations, addresses }: Props) {
-    const { customer } = usePage<ShopProps>().props;
+export default function Checkout({ contents, destinations, addresses, left }: Props) {
+    const { customer, shop } = usePage<ShopProps>().props;
     const money = useMoney();
     const form = useForm({
-        email: customer?.email ?? '',
-        address: addresses[0] ? toFormAddress(addresses[0]) : emptyAddress,
+        // What they typed before leaving the payment page, so they need not type it again.
+        email: left?.email ?? customer?.email ?? '',
+        address: left || addresses[0] ? toFormAddress(left?.address ?? addresses[0]) : emptyAddress,
         shipping_rate_id: null as number | null,
     });
     const errors = form.errors as Record<string, string>;
@@ -27,7 +28,7 @@ export default function Checkout({ contents, destinations, addresses }: Props) {
     const total = (Number(contents.subtotal) + Number(rate?.price ?? 0)).toFixed(2);
 
     // The server works the total out again and refuses the order if it differs from the one shown.
-    form.transform((data) => ({ ...data, shipping_rate_id: rate?.id, expected_total: total }) as never);
+    form.transform((data) => ({ ...data, shipping_rate_id: rate?.id, expected_total: total, expected_currency: shop.currency }) as never);
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -89,8 +90,9 @@ export default function Checkout({ contents, destinations, addresses }: Props) {
                             <div className="mt-6 space-y-4">
                                 <FormError>{errors.bag}</FormError>
                                 <Button disabled={form.processing || !rate} className="w-full">
-                                    Place order
+                                    Continue to payment
                                 </Button>
+                                <p className="text-sm">You pay on the secure page of Stripe, our payment provider.</p>
                                 <Link href="/bag" className="block text-center text-sm underline">
                                     Back to your bag
                                 </Link>

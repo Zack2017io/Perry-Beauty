@@ -8,6 +8,7 @@ use Modules\Catalog\Models\Collection;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Tests\CreatesProducts;
 use Modules\Core\Models\Setting;
+use Modules\Core\Services\StoreSettings;
 use Modules\Inventory\Enums\StockReason;
 use Modules\Inventory\Models\StockLocation;
 use Modules\Inventory\Services\StockService;
@@ -170,5 +171,34 @@ class ShopTest extends TestCase
         // Products are drafts without prices, so only the opening and the collections show.
         $this->get('/')->assertInertia(fn ($page) => $page->has('sections', 2)
             ->where('sections.0.heading', 'Edited')->has('sections.1.items', 3)->has('shop.menus.header', 3));
+    }
+
+    public function test_shoppers_see_sort_and_filter_prices_in_their_currency(): void
+    {
+        app(StoreSettings::class)->update(['exchange_rates' => ['GBP' => '0.5']]);
+        $converted = $this->productOnSale();
+        $fixed = $this->productOnSale();
+        $fixed->variants()->whereNotNull('price')->update(['prices' => ['GBP' => '4.99']]);
+        $this->withCookie('currency', 'GBP');
+
+        $this->get('/products?sort=price-lowest')->assertInertia(fn ($page) => $page
+            ->where('shop.currency', 'GBP')->where('shop.currencies', ['USD', 'GBP'])
+            ->where('products.data.0.id', $fixed->id)->where('products.data.0.price', '4.99')->where('products.data.0.hasPriceRange', false)
+            ->where('products.data.1.id', $converted->id)->where('products.data.1.price', '10.00')->where('products.data.1.hasPriceRange', true));
+        $this->assertFound(1, 'max_price=4.99');
+        $this->assertFound(1, 'min_price=15');
+        $this->assertFound(0, 'min_price=16');
+        $this->get("/products/{$converted->slug}")->assertInertia(fn ($page) => $page->where('product.variants.1.price', '15.00'));
+
+        // In the store's own currency nothing is converted.
+        $this->withCookie('currency', 'USD');
+        $this->assertFound(2, 'min_price=30');
+    }
+
+    public function test_only_currencies_with_a_rate_can_be_chosen(): void
+    {
+        $this->get('/')->assertInertia(fn ($page) => $page->where('shop.currencies', ['USD']));
+        $this->post('/currency', ['currency' => 'CAD'])->assertSessionHasErrors('currency')->assertCookieMissing('currency');
+        $this->withCookie('currency', 'CAD')->get('/')->assertInertia(fn ($page) => $page->where('shop.currency', 'USD'));
     }
 }

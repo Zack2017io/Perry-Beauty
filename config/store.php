@@ -19,6 +19,11 @@ return [
     ],
     'currencies' => ['USD', 'CAD', 'GBP', 'AUD'],
     'default_currency' => 'USD',
+    // What one unit of the default currency costs, by code. Shoppers can choose the currencies that have one.
+    'exchange_rates' => [],
+    // Codes whose rate is fetched every day instead of typed.
+    'automatic_rates' => [],
+    'rates_updated_at' => null,
     'low_stock_threshold' => 5,
     'disabled_modules' => [],
 ];

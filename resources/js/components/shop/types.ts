@@ -3,7 +3,14 @@ import type { SharedProps } from '@/types';
 export type MenuLink = { label: string; url: string };
 
 export type ShopProps = SharedProps & {
-    shop: { tagline: string | null; announcement: string | null; supportEmail: string | null; menus: { header: MenuLink[]; footer: MenuLink[] } };
+    shop: {
+        tagline: string | null;
+        announcement: string | null;
+        supportEmail: string | null;
+        currency: string;
+        currencies: string[];
+        menus: { header: MenuLink[]; footer: MenuLink[] };
+    };
     bag: { count: number; canCheckout: boolean };
     customer: { name: string; email: string } | null;
 };

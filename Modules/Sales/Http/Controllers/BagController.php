@@ -10,13 +10,16 @@ use Modules\Core\Services\Notify;
 use Modules\Sales\Http\Requests\BagItemRequest;
 use Modules\Sales\Services\Bag;
 use Modules\Sales\Services\BagPresenter;
+use Modules\Sales\Services\OrderPayments;
 
 class BagController
 {
     public function __construct(private readonly Bag $bag) {}
 
-    public function show(BagPresenter $presenter): Response
+    public function show(BagPresenter $presenter, OrderPayments $payments): Response
     {
+        $payments->leave($this->bag->cart());
+
         return Inertia::render('shop/Bag', ['contents' => $presenter->present($this->bag->lines())]);
     }
 

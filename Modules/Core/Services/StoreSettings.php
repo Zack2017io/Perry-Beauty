@@ -3,6 +3,7 @@
 namespace Modules\Core\Services;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Models\AuditEvent;
 use Modules\Core\Models\Setting;
@@ -29,6 +30,14 @@ class StoreSettings
     public function get(string $key): mixed
     {
         return $this->all()[$key];
+    }
+
+    /** @return array<string, float> The currencies shoppers can choose besides the default one, by code. */
+    public function exchangeRates(): array
+    {
+        $codes = array_diff($this->get('currencies'), [$this->get('default_currency')]);
+
+        return array_map(floatval(...), Arr::only($this->get('exchange_rates'), $codes));
     }
 
     public function logoUrl(): ?string

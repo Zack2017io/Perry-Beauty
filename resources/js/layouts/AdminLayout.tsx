@@ -11,6 +11,7 @@ const sections = [
     { label: 'Collections', href: '/admin/collections', permission: 'catalog::collections::manage' },
     { label: 'Stock', href: '/admin/stock', permission: 'inventory::stock::view' },
     { label: 'Shipping', href: '/admin/shipping', permission: 'sales::shipping::manage' },
+    { label: 'Payments', href: '/admin/payments', permission: 'payments::settings::manage' },
     { label: 'Shop content', href: '/admin/content', permission: 'storefront::content::manage' },
     { label: 'Users', href: '/admin/users', permission: 'core::users::view' },
     { label: 'Roles', href: '/admin/roles', permission: 'core::roles::manage' },

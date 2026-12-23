@@ -20,5 +20,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request): string => route($request->is('admin', 'admin/*') ? 'login' : 'shop.account.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Kept out of the session when a form is sent back with errors.
+        $exceptions->dontFlash(['secret_key']);
     })->create();

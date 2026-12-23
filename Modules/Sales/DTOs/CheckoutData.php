@@ -10,6 +10,7 @@ final readonly class CheckoutData
         public array $address,
         public int $shippingRateId,
         public string $expectedTotal,
+        public string $expectedCurrency,
         public ?int $customerId,
     ) {}
 }

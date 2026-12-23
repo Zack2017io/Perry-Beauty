@@ -10,8 +10,10 @@ use Modules\Core\Services\Notify;
 use Modules\Core\Support\Like;
 use Modules\Sales\Enums\OrderStatus;
 use Modules\Sales\Http\Requests\OrderStatusRequest;
+use Modules\Sales\Http\Requests\RefundRequest;
 use Modules\Sales\Models\Order;
 use Modules\Sales\Services\OrderPresenter;
+use Modules\Sales\Services\OrderRefunds;
 use Modules\Sales\Services\OrderService;
 
 class OrderController
@@ -37,6 +39,7 @@ class OrderController
     {
         return Inertia::render('admin/orders/Show', [
             'order' => $this->presenter->details($order),
+            'exchange' => $order->only(['base_currency', 'exchange_rate']),
             'nextStatuses' => $order->status->next(),
         ]);
     }
@@ -45,6 +48,15 @@ class OrderController
     {
         $orders->changeStatus($order, $request->status(), $request->tracking());
         Notify::success("Order {$order->id} is now {$order->status->value}.");
+
+        return to_route('admin.orders.show', $order);
+    }
+
+    public function refund(RefundRequest $request, Order $order, OrderRefunds $refunds): RedirectResponse
+    {
+        abort_unless($order->payment_id !== null, 404);
+        $refunds->refund($order, $request->cents());
+        Notify::success('The refund was sent.');
 
         return to_route('admin.orders.show', $order);
     }

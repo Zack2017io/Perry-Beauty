@@ -26,7 +26,7 @@ class ProductResource extends JsonResource
                 ...$option->only(['id', 'name', 'has_swatches']),
                 'values' => $option->values->map->only(['id', 'name', 'code', 'swatch'])->all(),
             ])->all(),
-            'variants' => $this->variants->map->only(['id', 'title', 'sku', 'price'])->all(),
+            'variants' => $this->variants->map->only(['id', 'title', 'sku', 'price', 'prices'])->all(),
             'photos' => $this->photos->map(fn (ProductPhoto $photo): array => [
                 ...$photo->only(['id', 'alt', 'product_option_value_id']),
                 'url' => app(PublicFiles::class)->url($photo->path),

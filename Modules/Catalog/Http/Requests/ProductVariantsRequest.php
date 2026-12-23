@@ -7,6 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Modules\Catalog\Enums\ProductStatus;
+use Modules\Core\Services\StoreSettings;
 
 class ProductVariantsRequest extends FormRequest
 {
@@ -23,16 +24,20 @@ class ProductVariantsRequest extends FormRequest
     {
         $product = $this->route('product');
         $variantIds = $product->variants()->pluck('id')->all();
+        $currencies = array_keys(app(StoreSettings::class)->exchangeRates());
+        $price = ['nullable', 'decimal:0,2', 'min:0.01', 'max:9999999'];
 
         return [
             'variants' => ['bail', 'required', 'array', $this->keepOnePriceWhenActive(...)],
-            'variants.*' => ['array:id,sku,price'],
+            'variants.*' => ['array:id,sku,price,prices'],
             'variants.*.id' => ['required', 'integer', 'distinct', Rule::in($variantIds)],
             'variants.*.sku' => [
                 'required', 'string', 'max:64', 'distinct', 'regex:/^[A-Z0-9][A-Z0-9._-]*$/',
                 Rule::unique('product_variants', 'sku')->withoutTrashed()->whereNot('product_id', $product->id),
             ],
-            'variants.*.price' => ['present', 'nullable', 'decimal:0,2', 'min:0.01', 'max:9999999'],
+            'variants.*.price' => ['present', ...$price],
+            'variants.*.prices' => [$currencies ? 'array:'.implode(',', $currencies) : 'prohibited'],
+            ...array_fill_keys(array_map(fn (string $code): string => "variants.*.prices.{$code}", $currencies), $price),
         ];
     }
 
@@ -44,6 +49,7 @@ class ProductVariantsRequest extends FormRequest
             'variants.*.sku.distinct' => 'This SKU is used twice.',
             'variants.*.sku.unique' => 'Another product uses this SKU.',
             'variants.*.sku.regex' => 'Use letters, numbers, dots and dashes only.',
+            'variants.*.prices.*' => 'Enter a price such as 24.99.',
             'variants.*.price' => 'Enter a price such as 24.99.',
         ];
     }
@@ -57,7 +63,7 @@ class ProductVariantsRequest extends FormRequest
         }
     }
 
-    /** @return list<array{id: int, sku: string, price: ?string}> */
+    /** @return list<array{id: int, sku: string, price: ?string, prices?: array<string, ?string>}> */
     public function rows(): array
     {
         return array_values($this->validated('variants'));

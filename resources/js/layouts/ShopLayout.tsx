@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import CurrencySelect from '@/components/shop/CurrencySelect';
 import SearchBox from '@/components/shop/SearchBox';
 import ShopLink from '@/components/shop/ShopLink';
 import type { MenuLink, ShopProps } from '@/components/shop/types';
@@ -51,6 +52,7 @@ function Header() {
                 </Link>
                 <Menu label="Main" links={shop.menus.header} className="gap-x-8 lg:grow" />
                 <SearchBox />
+                <CurrencySelect />
                 <Menu label="Your account and bag" links={ownLinks} className="gap-x-6" />
             </div>
         </header>

@@ -6,7 +6,9 @@ import type { CollectionChoice, Product } from '@/components/products/types';
 import { Card } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
 
-export default function EditProduct({ product, collections }: { product: Product; collections: CollectionChoice[] }) {
+type Props = { product: Product; collections: CollectionChoice[]; exchangeRates: Record<string, number> };
+
+export default function EditProduct({ product, collections, exchangeRates }: Props) {
     const { id, options, variants, photos } = product;
 
     // Each key restarts its form when the saved data changes, so new records get their ids.
@@ -20,7 +22,7 @@ export default function EditProduct({ product, collections }: { product: Product
                     <OptionsForm key={JSON.stringify(options)} productId={id} options={options} />
                 </Card>
                 <Card title="Prices and SKUs">
-                    <VariantsForm key={JSON.stringify(variants)} productId={id} variants={variants} />
+                    <VariantsForm key={JSON.stringify(variants)} productId={id} variants={variants} exchangeRates={exchangeRates} />
                 </Card>
                 <Card title="Photos">
                     <PhotosForm key={JSON.stringify(photos)} productId={id} photos={photos} options={options} />

@@ -9,6 +9,7 @@ use Modules\Catalog\Enums\ProductStatus;
 use Modules\Catalog\Models\ProductVariant;
 use Modules\Catalog\Tests\CreatesProducts;
 use Modules\Core\Models\Setting;
+use Modules\Core\Services\StoreSettings;
 use Modules\Core\Tests\CreatesUsers;
 use Modules\Customers\Models\Customer;
 use Modules\Inventory\Enums\StockReason;
@@ -16,9 +17,12 @@ use Modules\Inventory\Models\StockLevel;
 use Modules\Inventory\Models\StockLocation;
 use Modules\Inventory\Models\StockMovement;
 use Modules\Inventory\Services\StockService;
+use Modules\Payments\Services\PaymentSettings;
+use Modules\Payments\Tests\FakesStripe;
 use Modules\Sales\Enums\OrderStatus;
 use Modules\Sales\Enums\SalesPermission;
 use Modules\Sales\Models\Cart;
+use Modules\Sales\Models\CartItem;
 use Modules\Sales\Models\Order;
 use Modules\Sales\Models\ShippingZone;
 use Modules\Sales\Notifications\OrderUpdate;
@@ -26,7 +30,7 @@ use Tests\TestCase;
 
 class SalesTest extends TestCase
 {
-    use CreatesProducts, CreatesUsers, RefreshDatabase;
+    use CreatesProducts, CreatesUsers, FakesStripe, RefreshDatabase;
 
     private ProductVariant $variant;
 
@@ -35,7 +39,7 @@ class SalesTest extends TestCase
         parent::setUp();
 
         Notification::fake();
-        config(['sales.checkout_open' => true]);
+        $this->openCheckout();
         $this->variant = $this->variantOnSale('19.99');
         $this->stock('Shop', 3);
         $this->stock('Storeroom', 5);
@@ -88,6 +92,7 @@ class SalesTest extends TestCase
             'address' => ['name' => 'Ada', 'line1' => '1 Main St', 'city' => 'Austin', 'country' => 'US'],
             'shipping_rate_id' => ShippingZone::query()->first()?->rates()->value('id'),
             'expected_total' => $total,
+            'expected_currency' => 'USD',
             ...$changes,
         ];
     }
@@ -96,9 +101,18 @@ class SalesTest extends TestCase
     {
         $this->zone();
         $this->add(6);
-        $this->post('/checkout', $this->checkout('119.94'))->assertSessionHasNoErrors();
+        $this->post('/checkout', $this->checkout('119.94'))->assertRedirect('https://checkout.stripe.com/cs_1');
 
         return Order::query()->sole();
+    }
+
+    private function payOrder(): Order
+    {
+        $order = $this->placeOrder();
+        $this->payAtStripe();
+        $this->get("/orders/{$order->token}")->assertOk();
+
+        return $order->refresh();
     }
 
     public function test_the_bag_adds_changes_and_removes_within_stock(): void
@@ -139,13 +153,14 @@ class SalesTest extends TestCase
         $this->assertSame(0, Order::query()->count());
     }
 
-    public function test_an_order_takes_stock_from_all_locations_and_empties_the_bag(): void
+    public function test_a_paid_order_takes_stock_from_all_locations_and_empties_the_bag(): void
     {
-        $order = $this->placeOrder();
+        $order = $this->payOrder();
 
         // 6 × 19.99 is over 100, so delivery is free.
         $this->assertSame(['119.94', '0.00', '119.94'], [$order->subtotal, $order->shipping_price, $order->total]);
         $this->assertSame('ada@example.com', $order->email);
+        $this->assertSame(['USD', '1.0000000000'], [$order->base_currency, $order->exchange_rate]);
         $this->assertSame(2, $this->onHand());
         $this->assertSame([5, 1], array_column($order->items->sole()->stock_taken, 'quantity'));
         $this->assertSame(2, StockMovement::query()->where('reason', 'sold')->count());
@@ -196,7 +211,7 @@ class SalesTest extends TestCase
 
     public function test_nothing_can_be_ordered_while_checkout_is_closed(): void
     {
-        config(['sales.checkout_open' => false]);
+        app(PaymentSettings::class)->save(false, null);
         $this->zone();
         $this->add(1);
 
@@ -217,7 +232,7 @@ class SalesTest extends TestCase
 
     public function test_cancelling_puts_the_stock_back_once(): void
     {
-        $order = $this->placeOrder();
+        $order = $this->payOrder();
         $this->actingAs($this->userWith(SalesPermission::ViewOrders, SalesPermission::ManageOrders));
 
         $this->put("/admin/orders/{$order->id}", ['status' => 'cancelled'])->assertSessionHasNoErrors();
@@ -230,7 +245,7 @@ class SalesTest extends TestCase
 
     public function test_an_order_is_shipped_with_tracking_and_then_delivered(): void
     {
-        $order = $this->placeOrder();
+        $order = $this->payOrder();
 
         $this->actingAs($this->userWith(SalesPermission::ViewOrders));
         $this->get('/admin')->assertInertia(fn ($page) => $page->where('alerts.0.message', '1 order to ship'));
@@ -245,6 +260,127 @@ class SalesTest extends TestCase
         $this->assertSame([OrderStatus::Delivered, 'T1'], [$order->fresh()->status, $order->fresh()->tracking_number]);
     }
 
+    public function test_items_are_reserved_but_nothing_is_ordered_until_it_is_paid(): void
+    {
+        $order = $this->placeOrder();
+
+        $this->assertSame([OrderStatus::Unpaid, 2], [$order->status, $this->onHand()]);
+        $this->assertSame(1, CartItem::query()->count());
+        $this->get("/orders/{$order->token}")->assertInertia(fn ($page) => $page->where('order.status', 'unpaid'));
+        Notification::assertNothingSent();
+
+        $sent = $this->sessions['cs_1']['request'];
+        $this->assertSame([1999, 6, 'usd'], [$sent['line_items'][0]['price_data']['unit_amount'], $sent['line_items'][0]['quantity'], $sent['line_items'][0]['price_data']['currency']]);
+        $this->assertCount(1, $sent['line_items']);
+
+        // Paid, looked at twice: one order, one email.
+        $this->payAtStripe();
+        $this->get("/orders/{$order->token}");
+        $this->artisan('schedule:run');
+        $this->assertSame([OrderStatus::Placed, 'pi_1'], [$order->fresh()->status, $order->fresh()->payment_id]);
+        Notification::assertSentOnDemandTimes(OrderUpdate::class, 1);
+    }
+
+    public function test_delivery_is_charged_with_the_items(): void
+    {
+        $this->zone();
+        $this->add(1);
+        $this->post('/checkout', $this->checkout('27.49'))->assertSessionHasNoErrors();
+
+        $lines = $this->sessions['cs_1']['request']['line_items'];
+        $this->assertSame(2749, array_sum(array_map(fn (array $line): int => $line['price_data']['unit_amount'] * $line['quantity'], $lines)));
+    }
+
+    public function test_leaving_the_payment_page_frees_the_items_and_keeps_the_bag(): void
+    {
+        $this->placeOrder();
+
+        $this->get('/checkout')->assertInertia(fn ($page) => $page->where('left.address.city', 'Austin')->where('contents.isReady', true));
+        $this->assertSame([0, 8, 'expired'], [Order::query()->count(), $this->onHand(), $this->sessions['cs_1']['status']]);
+
+        // Ordering again opens a new payment page.
+        $this->post('/checkout', $this->checkout('119.94'))->assertRedirect('https://checkout.stripe.com/cs_2');
+    }
+
+    public function test_going_back_after_paying_shows_the_order(): void
+    {
+        $order = $this->placeOrder();
+        $this->payAtStripe();
+
+        $this->get('/checkout')->assertRedirect("/orders/{$order->token}");
+        $this->assertSame([OrderStatus::Placed, 2], [$order->fresh()->status, $this->onHand()]);
+    }
+
+    public function test_the_scheduler_finishes_what_the_browser_did_not(): void
+    {
+        $this->placeOrder();
+        $this->payAtStripe('expired', 'unpaid', 'canceled');
+        $this->artisan('schedule:run');
+        $this->assertSame([0, 8], [Order::query()->count(), $this->onHand()]);
+
+        // The server stopped before the payment page was opened.
+        $this->post('/checkout', $this->checkout('119.94'));
+        Order::query()->update(['payment_session_id' => null]);
+        $this->artisan('schedule:run');
+        $this->assertSame(1, Order::query()->count());
+        $this->travel(6)->minutes();
+        $this->artisan('schedule:run');
+        $this->assertSame([0, 8], [Order::query()->count(), $this->onHand()]);
+    }
+
+    public function test_a_payment_still_in_progress_blocks_a_second_one(): void
+    {
+        $order = $this->placeOrder();
+        $this->payAtStripe('complete', 'unpaid', 'processing');
+
+        $this->post('/checkout', $this->checkout('39.98'))->assertSessionHasErrors('bag');
+        $this->assertSame([OrderStatus::Unpaid, 2], [$order->fresh()->status, $this->onHand()]);
+
+        $this->payAtStripe('complete', 'unpaid', 'requires_payment_method');
+        $this->get("/orders/{$order->token}")->assertRedirect('/bag');
+        $this->assertSame(8, $this->onHand());
+    }
+
+    public function test_nothing_is_kept_when_stripe_does_not_answer(): void
+    {
+        $this->zone();
+        $this->add(1);
+        $this->isStripeDown = true;
+        $this->post('/checkout', $this->checkout('27.49'))->assertSessionHasErrors('bag');
+        $this->assertSame([0, 8], [Order::query()->count(), $this->onHand()]);
+
+        // An order that may have been paid is never removed on a guess.
+        $this->isStripeDown = false;
+        $this->post('/checkout', $this->checkout('27.49'))->assertSessionHasNoErrors();
+        $this->isStripeDown = true;
+        $this->get('/bag')->assertOk();
+        $this->get('/orders/'.Order::query()->sole()->token)->assertOk();
+        $this->artisan('schedule:run');
+        $this->assertSame(1, Order::query()->count());
+    }
+
+    public function test_an_order_is_refunded_in_part_and_the_rest_when_cancelled(): void
+    {
+        $order = $this->payOrder();
+        $url = "/admin/orders/{$order->id}";
+        $this->actingAs($this->userWith(SalesPermission::ViewOrders, SalesPermission::ManageOrders))->post("{$url}/refund", ['amount' => '1'])->assertForbidden();
+
+        $this->actingAs($this->userWith(...SalesPermission::cases()));
+        $this->post("{$url}/refund", ['amount' => '119.95'])->assertSessionHasErrors('refund');
+        $this->post("{$url}/refund", ['amount' => '-5'])->assertSessionHasErrors('amount');
+        $this->post("{$url}/refund", ['amount' => '19.94'])->assertSessionHasNoErrors();
+        $this->assertSame([1994, '19.94'], [$this->refundedCents, $order->fresh()->refunded_total]);
+
+        $this->isStripeDown = true;
+        $this->put($url, ['status' => 'cancelled'])->assertSessionHasErrors('refund');
+        $this->assertSame([OrderStatus::Placed, 2], [$order->fresh()->status, $this->onHand()]);
+
+        $this->isStripeDown = false;
+        $this->put($url, ['status' => 'cancelled'])->assertSessionHasNoErrors();
+        $this->assertSame([11994, '119.94', 8], [$this->refundedCents, $order->fresh()->refunded_total, $this->onHand()]);
+        $this->post("{$url}/refund", ['amount' => '1'])->assertSessionHasErrors('refund');
+    }
+
     public function test_customers_see_only_their_own_orders(): void
     {
         $customer = fn (string $email): Customer => Customer::query()->create(['name' => 'Ada', 'email' => $email, 'password' => 'correct-horse-1']);
@@ -252,6 +388,9 @@ class SalesTest extends TestCase
 
         $this->actingAs($customer('ada@example.com'), 'customer');
         $this->placeOrder();
+        $this->get('/account/orders')->assertInertia(fn ($page) => $page->has('orders.data', 0));
+        $this->payAtStripe();
+        $this->artisan('schedule:run');
         $this->get('/account/orders')->assertInertia(fn ($page) => $page->has('orders.data', 1));
 
         $this->flushSession()->actingAs($customer('eve@example.com'), 'customer');
@@ -282,5 +421,66 @@ class SalesTest extends TestCase
         $this->artisan('model:prune', ['--model' => [Cart::class]]);
 
         $this->assertSame(0, Cart::query()->count());
+    }
+
+    private function shopIn(string $currency): void
+    {
+        app(StoreSettings::class)->update(['exchange_rates' => ['CAD' => '1.37', 'GBP' => '0.79']]);
+        $this->post('/currency', ['currency' => $currency])->assertSessionHasNoErrors()->assertCookie('currency', $currency);
+        $this->withCookie('currency', $currency);
+    }
+
+    public function test_an_order_is_charged_in_the_currency_the_shopper_chose(): void
+    {
+        $this->zone();
+        $this->shopIn('CAD');
+        $this->add(2);
+
+        // 19.99 × 1.37 is 27.39, and delivery is 7.50 × 1.37.
+        $this->get('/bag')->assertInertia(fn ($page) => $page->where('contents.subtotal', '54.78')->where('shop.currency', 'CAD'));
+        $this->get('/checkout')->assertInertia(fn ($page) => $page->where('destinations.0.rates.0.price', '10.28'));
+        $this->post('/checkout', $this->checkout('65.06'))->assertSessionHasErrors('bag');
+        $this->post('/checkout', $this->checkout('65.06', ['expected_currency' => 'CAD']))->assertSessionHasNoErrors();
+
+        $order = Order::query()->sole();
+        $this->assertSame(['CAD', '54.78', '10.28', '65.06'], [$order->currency, $order->subtotal, $order->shipping_price, $order->total]);
+        $this->assertSame(['27.39', '19.99'], [$order->items->sole()->price, $order->items->sole()->base_price]);
+        $this->assertSame(['USD', '1.3700000000'], [$order->base_currency, $order->exchange_rate]);
+        $this->assertEquals(['order' => $order->id, 'base_currency' => 'USD', 'exchange_rate' => '1.3700000000'], $this->sessions['cs_1']['request']['payment_intent_data']['metadata']);
+        $this->assertSame(['cad', 2739], [
+            $this->sessions['cs_1']['request']['line_items'][0]['price_data']['currency'],
+            $this->sessions['cs_1']['request']['line_items'][0]['price_data']['unit_amount'],
+        ]);
+
+        // A paid order keeps its currency and amounts, whatever the store changes later.
+        $this->payAtStripe();
+        app(StoreSettings::class)->update(['exchange_rates' => []]);
+        $this->get("/orders/{$order->token}")->assertInertia(fn ($page) => $page->where('order.currency', 'CAD')->where('order.total', '65.06')->where('shop.currency', 'USD'));
+        $this->assertSame('1.3700000000', $order->refresh()->exchange_rate);
+    }
+
+    public function test_free_delivery_and_fixed_prices_follow_the_currency(): void
+    {
+        $this->zone();
+        $this->variant->update(['prices' => ['GBP' => '40.00', 'CAD' => '10.00']]);
+        $this->shopIn('GBP');
+        $this->add(1);
+        $this->get('/checkout')->assertInertia(fn ($page) => $page->where('contents.subtotal', '40.00')->where('destinations.0.rates.0.price', '5.93'));
+
+        // Free from 100 dollars, which is 79 pounds.
+        $this->add(1);
+        $this->get('/checkout')->assertInertia(fn ($page) => $page->where('contents.subtotal', '80.00')->where('destinations.0.rates.0.price', '0.00'));
+    }
+
+    public function test_browsing_does_not_use_up_the_attempts_to_check_out(): void
+    {
+        $this->zone();
+        $this->add(1);
+
+        for ($i = 0; $i < 12; $i++) {
+            $this->getJson('/search/suggestions?term=bone')->assertOk();
+        }
+
+        $this->post('/checkout', $this->checkout('27.49'))->assertRedirect('https://checkout.stripe.com/cs_1');
     }
 }

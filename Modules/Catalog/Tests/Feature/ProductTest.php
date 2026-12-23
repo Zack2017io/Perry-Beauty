@@ -12,6 +12,8 @@ use Modules\Catalog\Models\Collection;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\ProductVariant;
 use Modules\Catalog\Tests\CreatesProducts;
+use Modules\Core\Models\AuditEvent;
+use Modules\Core\Services\StoreSettings;
 use Modules\Core\Tests\CreatesUsers;
 use Tests\TestCase;
 
@@ -230,5 +232,28 @@ class ProductTest extends TestCase
         $this->assertDatabaseHas('product_variants', ['sku' => 'PB-BS-28', 'price' => null]);
         $this->get('/admin/products/'.Product::query()->value('id').'/edit')->assertInertia(fn ($page) => $page
             ->has('product.options', 1)->has('product.variants', 3)->has('product.collection_ids', 1));
+    }
+
+    public function test_a_variant_can_have_its_own_price_in_another_currency(): void
+    {
+        $product = $this->product();
+        $variant = $product->variants()->sole();
+        $save = fn (array $prices) => $this->put("/admin/products/{$product->id}/variants", ['variants' => [
+            ['id' => $variant->id, 'sku' => $variant->sku, 'price' => '20.00', 'prices' => $prices],
+        ]]);
+
+        $save(['GBP' => '15.00'])->assertSessionHasErrors();
+        app(StoreSettings::class)->update(['exchange_rates' => ['CAD' => '1.37', 'GBP' => '0.79']]);
+
+        $save(['GBP' => '15.00', 'CAD' => '29.00'])->assertSessionHasNoErrors();
+        $this->assertSame(['CAD' => '29.00', 'GBP' => '15.00'], $variant->refresh()->prices);
+        $logged = AuditEvent::query()->where('event', 'variant.updated')->count();
+        $save(['GBP' => '15.00', 'CAD' => '29.00']);
+        $this->assertSame($logged, AuditEvent::query()->where('event', 'variant.updated')->count());
+
+        $save(['GBP' => '-1'])->assertSessionHasErrors('variants.0.prices.GBP');
+        $save(['EUR' => '9.00'])->assertSessionHasErrors('variants.0.prices');
+        $save(['GBP' => null])->assertSessionHasNoErrors();
+        $this->assertSame(['CAD' => '29.00'], $variant->refresh()->prices);
     }
 }

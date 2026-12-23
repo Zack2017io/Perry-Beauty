@@ -21,7 +21,7 @@ Route::prefix('account')->group(function () {
 
     Route::middleware('customer')->group(function () {
         Route::get('/', [AccountController::class, 'show'])->name('account');
-        Route::put('/', [AccountController::class, 'update'])->middleware('throttle:10,1');
+        Route::put('/', [AccountController::class, 'update'])->middleware('throttle:10,1,account');
         Route::post('logout', [SessionController::class, 'destroy'])->name('account.logout');
         Route::resource('addresses', AddressController::class)->except(['index', 'show'])->names('account.addresses');
     });

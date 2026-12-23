@@ -19,6 +19,7 @@ class ProductPresenter
     public function __construct(
         private readonly Availability $availability,
         private readonly PublicFiles $files,
+        private readonly ShopCurrency $currency,
     ) {}
 
     /**
@@ -32,7 +33,7 @@ class ProductPresenter
 
         return $products->map(function (Product $product) use ($inStock): array {
             $variants = $this->onSale($product);
-            $prices = $variants->pluck('price')->sort()->values();
+            $prices = $variants->map($this->currency->price(...))->sort()->values();
 
             return [
                 ...$product->only(['id', 'name', 'slug', 'rating_average', 'rating_count']),
@@ -57,7 +58,8 @@ class ProductPresenter
             'photos' => $product->photos->map($this->photo(...))->all(),
             'options' => $this->options($product, $variants)->all(),
             'variants' => $variants->map(fn (ProductVariant $variant): array => [
-                ...$variant->only(['id', 'sku', 'price']),
+                ...$variant->only(['id', 'sku']),
+                'price' => $this->currency->price($variant),
                 'valueIds' => $variant->optionValues->modelKeys(),
                 'isAvailable' => $inStock->contains($variant->id),
             ])->values()->all(),

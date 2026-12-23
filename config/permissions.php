@@ -4,6 +4,7 @@ use Modules\Catalog\Enums\CatalogPermission;
 use Modules\Core\Enums\CorePermission;
 use Modules\Customers\Enums\CustomerPermission;
 use Modules\Inventory\Enums\InventoryPermission;
+use Modules\Payments\Enums\PaymentPermission;
 use Modules\Reviews\Enums\ReviewPermission;
 use Modules\Sales\Enums\SalesPermission;
 use Modules\Storefront\Enums\StorefrontPermission;
@@ -15,6 +16,7 @@ use Modules\Support\Enums\SupportPermission;
 return [
     SalesPermission::class,
     CustomerPermission::class,
+    PaymentPermission::class,
     ReviewPermission::class,
     SupportPermission::class,
     CatalogPermission::class,

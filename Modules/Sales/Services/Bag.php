@@ -13,6 +13,7 @@ use Modules\Sales\DTOs\BagLine;
 use Modules\Sales\Models\Cart;
 use Modules\Sales\Models\CartItem;
 use Modules\Storefront\Services\Availability;
+use Modules\Storefront\Services\ShopCurrency;
 
 /**
  * The bag of whoever sends this request, found by a cookie.
@@ -23,9 +24,13 @@ class Bag
 
     public const MAX_QUANTITY = 999;
 
-    public const MAX_LINES = 100;
+    /** Stripe takes 100 lines, and delivery is one of them. */
+    public const MAX_LINES = 99;
 
-    public function __construct(private readonly Availability $availability) {}
+    public function __construct(
+        private readonly Availability $availability,
+        private readonly ShopCurrency $currency,
+    ) {}
 
     public function count(): int
     {
@@ -40,6 +45,7 @@ class Bag
 
         return $items->toBase()->map(fn (CartItem $item): BagLine => new BagLine(
             $item->variant,
+            $this->currency->price($item->variant),
             $item->quantity,
             $this->problem($item->variant, $item->quantity, $available[$item->product_variant_id]),
         ));
@@ -75,9 +81,11 @@ class Bag
         $this->cart()?->items()->where('product_variant_id', $variantId)->delete();
     }
 
-    public function empty(): void
+    public function cart(bool $forUpdate = false): ?Cart
     {
-        $this->cart()?->items()->delete();
+        $token = request()->cookie(self::COOKIE);
+
+        return is_string($token) ? Cart::query()->where('token', $token)->when($forUpdate, fn ($query) => $query->lockForUpdate())->first() : null;
     }
 
     /** Holds the bag until the transaction ends, so a double click cannot order it twice. */
@@ -106,13 +114,6 @@ class Bag
             $quantity > self::MAX_QUANTITY => 'You can order up to '.self::MAX_QUANTITY.' at a time.',
             default => null,
         };
-    }
-
-    private function cart(bool $forUpdate = false): ?Cart
-    {
-        $token = request()->cookie(self::COOKIE);
-
-        return is_string($token) ? Cart::query()->where('token', $token)->when($forUpdate, fn ($query) => $query->lockForUpdate())->first() : null;
     }
 
     private function start(): Cart

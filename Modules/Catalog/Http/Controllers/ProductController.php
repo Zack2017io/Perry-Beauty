@@ -15,6 +15,7 @@ use Modules\Catalog\Models\Product;
 use Modules\Catalog\Services\ProductService;
 use Modules\Core\Services\Notify;
 use Modules\Core\Services\PublicFiles;
+use Modules\Core\Services\StoreSettings;
 
 class ProductController
 {
@@ -56,11 +57,12 @@ class ProductController
         return to_route('admin.products.edit', $product);
     }
 
-    public function edit(Product $product): Response
+    public function edit(Product $product, StoreSettings $settings): Response
     {
         return Inertia::render('admin/products/Edit', [
             'product' => ProductResource::make($product->load('collections', 'options.values', 'variants', 'photos'))->resolve(),
             'collections' => $this->collections(),
+            'exchangeRates' => $settings->exchangeRates(),
         ]);
     }
 

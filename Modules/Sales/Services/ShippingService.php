@@ -8,9 +8,12 @@ use Modules\Core\Support\Country;
 use Modules\Core\Support\Money;
 use Modules\Sales\Models\ShippingRate;
 use Modules\Sales\Models\ShippingZone;
+use Modules\Storefront\Services\ShopCurrency;
 
 class ShippingService
 {
+    public function __construct(private readonly ShopCurrency $currency) {}
+
     /**
      * Where the store delivers, and what each way costs for this bag.
      *
@@ -24,11 +27,19 @@ class ShippingService
                 'name' => Country::name($code),
                 'rates' => $zone->rates->map(fn (ShippingRate $rate): array => [
                     ...$rate->only(['id', 'name', 'delivery_estimate']),
-                    'price' => Money::amount($rate->centsFor($subtotalCents)),
+                    'price' => Money::amount($this->cents($rate, $subtotalCents)),
                 ])->all(),
             ], $zone->countries))
             ->filter(fn (array $country): bool => $country['rates'] !== [])
             ->sortBy('name')->values()->all();
+    }
+
+    /** What this delivery costs in the shopper's currency, for a subtotal in that currency. */
+    public function cents(ShippingRate $rate, int $subtotalCents): int
+    {
+        $isFree = $rate->free_from !== null && $subtotalCents >= Money::cents($this->currency->convert($rate->free_from));
+
+        return $isFree ? 0 : Money::cents($this->currency->convert($rate->price));
     }
 
     public function findRate(int $id, string $country): ?ShippingRate

@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // Frankfurter: free reference rates from central banks, without an account. It can also be self-hosted.
+    'exchange_rates' => [
+        'url' => env('EXCHANGE_RATES_URL', 'https://api.frankfurter.dev/v2/rates'),
+    ],
+
 ];

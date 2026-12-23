@@ -1,7 +1,6 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import { Button, Checkbox, Field, Select } from '@/components/ui';
-import type { SharedProps } from '@/types';
-import type { Option } from './types';
+import type { Option, ShopProps } from './types';
 
 export type Filters = { search: string; options: string[]; minPrice: number | null; maxPrice: number | null; inStock: boolean; sort: string };
 
@@ -10,7 +9,7 @@ const sorts = { newest: 'Newest', 'price-lowest': 'Price, lowest first', 'price-
 type Props = { action: string; filters: Filters; options: Option[] };
 
 export default function ProductFilters({ action, filters, options }: Props) {
-    const { currency } = usePage<SharedProps>().props.store;
+    const { currency } = usePage<ShopProps>().props.shop;
     const isFiltered = filters.options.length > 0 || filters.minPrice !== null || filters.maxPrice !== null || filters.inStock;
 
     // The key restarts the form when the address changes, for example with the Back button.

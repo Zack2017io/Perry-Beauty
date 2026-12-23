@@ -7,7 +7,7 @@ export type Country = { code: string; name: string };
 export const emptyAddress: Address = { name: '', line1: '', line2: '', city: '', region: '', postal_code: '', country: '', phone: '' };
 
 /** A saved address as form values: no empty parts, and nothing a form should not send back. */
-export const toFormAddress = (saved: SavedAddress) =>
+export const toFormAddress = (saved: { [Part in keyof Address]: string | null }) =>
     Object.fromEntries(Object.keys(emptyAddress).map((part) => [part, saved[part as keyof Address] ?? ''])) as Address;
 
 type Props = {

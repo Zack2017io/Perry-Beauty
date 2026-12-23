@@ -8,13 +8,47 @@ use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\AuditEvent;
 use Modules\Inventory\Services\StockService;
 use Modules\Sales\Enums\OrderStatus;
+use Modules\Sales\Models\CartItem;
 use Modules\Sales\Models\Order;
 use Modules\Sales\Models\OrderItem;
 use Modules\Sales\Notifications\OrderUpdate;
 
 class OrderService
 {
-    public function __construct(private readonly StockService $stock) {}
+    public function __construct(
+        private readonly OrderRefunds $refunds,
+        private readonly StockService $stock,
+    ) {}
+
+    /** Several requests can learn of the same payment. Only the first one counts. */
+    public function confirmPaid(Order $order, string $paymentId): void
+    {
+        $isConfirmed = DB::transaction(function () use ($order, $paymentId): bool {
+            if (! $this->lockUnpaid($order)) {
+                return false;
+            }
+
+            $order->update(['status' => OrderStatus::Placed, 'payment_id' => $paymentId]);
+            CartItem::query()->where('cart_id', $order->cart_id)->whereIn('product_variant_id', $order->items->pluck('product_variant_id'))->delete();
+
+            return true;
+        });
+
+        if ($isConfirmed) {
+            Notification::route('mail', $order->email)->notify(new OrderUpdate($order));
+        }
+    }
+
+    /** Frees the items of an order that can no longer be paid, and removes it. */
+    public function discardUnpaid(Order $order): void
+    {
+        DB::transaction(function () use ($order): void {
+            if ($this->lockUnpaid($order)) {
+                $this->returnStock($order, 'not paid');
+                $order->delete();
+            }
+        });
+    }
 
     /** @param  array{tracking_number?: ?string, tracking_url?: ?string}  $tracking */
     public function changeStatus(Order $order, OrderStatus $status, array $tracking = []): void
@@ -31,19 +65,36 @@ class OrderService
             $order->update([...$tracking, 'status' => $status]);
 
             if ($status === OrderStatus::Cancelled) {
-                $this->returnStock($order);
+                $this->returnStock($order, 'cancelled');
             }
 
             AuditEvent::record('order.updated', $order, ['before' => ['status' => $before], 'after' => ['status' => $status, ...$tracking]]);
+
+            // Last, because a refund cannot be undone if something above fails.
+            if ($status === OrderStatus::Cancelled && $order->payment_id) {
+                $this->refunds->refund($order);
+            }
         });
 
         Notification::route('mail', $order->email)->notify(new OrderUpdate($order));
     }
 
-    private function returnStock(Order $order): void
+    /** Reads the order again under a lock. False if another request has already dealt with it. */
+    private function lockUnpaid(Order $order): bool
+    {
+        $current = Order::query()->lockForUpdate()->find($order->id);
+
+        if ($current) {
+            $order->setRawAttributes($current->getAttributes(), true);
+        }
+
+        return $current?->status === OrderStatus::Unpaid;
+    }
+
+    private function returnStock(Order $order, string $why): void
     {
         $order->items->sortBy('product_variant_id')->each(
-            fn (OrderItem $item) => $this->stock->putBack($item->product_variant_id, $item->stock_taken, "Order {$order->id} cancelled"),
+            fn (OrderItem $item) => $this->stock->putBack($item->product_variant_id, $item->stock_taken, "Order {$order->id} {$why}"),
         );
     }
 }

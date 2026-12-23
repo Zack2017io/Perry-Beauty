@@ -3,9 +3,10 @@ import type { ReactNode } from 'react';
 import type { Address } from '@/components/shop/AddressFields';
 import { useMoney } from '@/lib/money';
 
-export type OrderStatus = 'placed' | 'shipped' | 'delivered' | 'cancelled';
+export type OrderStatus = 'unpaid' | 'placed' | 'shipped' | 'delivered' | 'cancelled';
 
 export const orderStatusLabels: Record<OrderStatus, string> = {
+    unpaid: 'Waiting for payment',
     placed: 'Placed',
     shipped: 'Shipped',
     delivered: 'Delivered',
@@ -19,6 +20,8 @@ export type OrderDetails = OrderSummary & {
     shipping_price: string;
     tracking_number: string | null;
     tracking_url: string | null;
+    refunded_total: string;
+    isPaid: boolean;
     address: { [Part in keyof Address]: string | null } & { countryName: string };
     items: { id: number; product_name: string; variant_title: string; sku: string; price: string; quantity: number; total: string }[];
 };
@@ -57,6 +60,7 @@ export function OrderContents({ order, reviewUrl }: { order: OrderDetails; revie
                 ]}
                 total={money(order.total)}
             />
+            {Number(order.refunded_total) > 0 && <p className="mt-2 text-right text-sm">Refunded: {money(order.refunded_total)}</p>}
         </div>
     );
 }

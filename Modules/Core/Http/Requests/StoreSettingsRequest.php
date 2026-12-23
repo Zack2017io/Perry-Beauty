@@ -2,10 +2,12 @@
 
 namespace Modules\Core\Http\Requests;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Modules\Core\Enums\CorePermission;
+use Modules\Core\Support\Money;
 
 class StoreSettingsRequest extends FormRequest
 {
@@ -20,6 +22,18 @@ class StoreSettingsRequest extends FormRequest
         if (is_string($this->currencies)) {
             $this->merge(['currencies' => Str::of($this->currencies)->upper()->split('/[\s,]+/', flags: PREG_SPLIT_NO_EMPTY)->all()]);
         }
+
+        $isOther = fn (mixed $code): bool => $code !== $this->default_currency && in_array($code, (array) $this->currencies, true);
+
+        $this->merge([
+            // Left empty means shoppers cannot choose that currency yet.
+            'exchange_rates' => array_filter(
+                (array) $this->exchange_rates,
+                fn (mixed $rate, string $code): bool => $rate !== null && $isOther($code),
+                ARRAY_FILTER_USE_BOTH,
+            ),
+            'automatic_rates' => array_values(array_filter((array) $this->automatic_rates, $isOther)),
+        ]);
     }
 
     /** @return array<string, mixed> */
@@ -39,10 +53,21 @@ class StoreSettingsRequest extends FormRequest
             'currencies' => ['required', 'array', 'min:1'],
             'currencies.*' => ['string', 'distinct', 'regex:/^[A-Z]{3}$/'],
             'default_currency' => ['required', 'string', 'in_array:currencies.*'],
+            'exchange_rates' => ['array'],
+            'exchange_rates.*' => ['bail', 'decimal:0,10', 'gt:0', 'max:1000000', fn (string $attribute, mixed $rate, Closure $fail) => $this->needsCents(Str::afterLast($attribute, '.'), $fail)],
+            'automatic_rates' => ['array'],
+            'automatic_rates.*' => ['bail', 'string', 'distinct', fn (string $attribute, string $code, Closure $fail) => $this->needsCents($code, $fail)],
             'low_stock_threshold' => ['required', 'integer', 'min:0', 'max:100000'],
             'disabled_modules' => ['present', 'array'],
             'disabled_modules.*' => ['string', 'distinct', Rule::in(array_keys(config('modules')))],
         ];
+    }
+
+    private function needsCents(string $code, Closure $fail): void
+    {
+        if (! Money::hasCents($code)) {
+            $fail("{$code} has no cents, so shoppers cannot choose it.");
+        }
     }
 
     /** @return array<string, string> */
@@ -50,6 +75,7 @@ class StoreSettingsRequest extends FormRequest
     {
         return [
             'currencies.*.regex' => 'Use three-letter currency codes, such as USD.',
+            'exchange_rates.*' => 'Enter a rate such as 1.37.',
             'default_currency.in_array' => 'The default currency must be one of the store currencies.',
         ];
     }

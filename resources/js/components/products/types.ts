@@ -8,7 +8,7 @@ export const statusLabels: Record<ProductStatus, string> = {
 
 export type OptionValue = { id: number | null; name: string; code: string | null; swatch: string | null };
 export type Option = { id: number | null; name: string; has_swatches: boolean; values: OptionValue[] };
-export type Variant = { id: number; title: string; sku: string; price: string | null };
+export type Variant = { id: number; title: string; sku: string; price: string | null; prices: Record<string, string | null> };
 export type Photo = { id: number; url: string; alt: string; product_option_value_id: number | null };
 
 export type Product = {

@@ -9,12 +9,14 @@ final readonly class BagLine
 {
     public function __construct(
         public ProductVariant $variant,
+        /** In the shopper's currency. Null when it is not for sale. */
+        public ?string $price,
         public int $quantity,
         public ?string $problem,
     ) {}
 
     public function totalCents(): int
     {
-        return Money::cents((string) $this->variant->price) * $this->quantity;
+        return Money::cents((string) $this->price) * $this->quantity;
     }
 }

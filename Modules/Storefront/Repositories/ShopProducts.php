@@ -12,6 +12,7 @@ use Modules\Catalog\Models\ProductVariant;
 use Modules\Core\Support\Like;
 use Modules\Storefront\DTOs\ProductFilters;
 use Modules\Storefront\Services\Availability;
+use Modules\Storefront\Services\ShopCurrency;
 
 /**
  * Products shoppers may see: active, with at least one price.
@@ -20,7 +21,10 @@ class ShopProducts
 {
     private const PER_PAGE = 24;
 
-    public function __construct(private readonly Availability $availability) {}
+    public function __construct(
+        private readonly Availability $availability,
+        private readonly ShopCurrency $currency,
+    ) {}
 
     /** @return LengthAwarePaginator<int, Product> */
     public function paginate(ProductFilters $filters): LengthAwarePaginator
@@ -31,7 +35,7 @@ class ShopProducts
             ->when($filters->collectionId, fn (Builder $query, int $id) => $query->whereRelation('collections', 'collections.id', $id))
             ->when($filters->search !== '', fn (Builder $query) => $this->search($query, $filters->search))
             ->whereHas('variants', $matching)
-            ->withMin(['variants as lowest_price' => $matching], 'price')
+            ->withMin(['variants as lowest_price' => $matching], $this->currency->priceColumn())
             ->orderBy(...$filters->sort->order())->orderBy('id')
             ->paginate(self::PER_PAGE)->withQueryString();
     }
@@ -100,8 +104,8 @@ class ShopProducts
     private function matchVariants(Builder $variants, ProductFilters $filters): void
     {
         $variants->whereNotNull('price')
-            ->when($filters->minPrice !== null, fn (Builder $query) => $query->where('price', '>=', $filters->minPrice))
-            ->when($filters->maxPrice !== null, fn (Builder $query) => $query->where('price', '<=', $filters->maxPrice))
+            ->when($filters->minPrice !== null, fn (Builder $query) => $query->where($this->currency->priceColumn(), '>=', $filters->minPrice))
+            ->when($filters->maxPrice !== null, fn (Builder $query) => $query->where($this->currency->priceColumn(), '<=', $filters->maxPrice))
             ->when($filters->inStock, $this->availability->onlyInStock(...));
 
         foreach ($filters->valuesByOption() as $option => $values) {

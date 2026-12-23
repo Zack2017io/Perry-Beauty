@@ -4,6 +4,8 @@ namespace Modules\Sales\Enums;
 
 enum OrderStatus: string
 {
+    /** The customer was sent to the payment page. Its items are reserved until they pay or time runs out. */
+    case Unpaid = 'unpaid';
     case Placed = 'placed';
     case Shipped = 'shipped';
     case Delivered = 'delivered';
@@ -21,7 +23,7 @@ enum OrderStatus: string
         return match ($this) {
             self::Placed => [self::Shipped, self::Cancelled],
             self::Shipped => [self::Delivered],
-            self::Delivered, self::Cancelled => [],
+            self::Unpaid, self::Delivered, self::Cancelled => [],
         };
     }
 }

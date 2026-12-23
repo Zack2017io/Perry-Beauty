@@ -4,51 +4,75 @@ namespace Modules\Sales\Services;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Services\StoreSettings;
 use Modules\Core\Support\Money;
 use Modules\Inventory\Services\StockService;
 use Modules\Sales\DTOs\BagLine;
 use Modules\Sales\DTOs\CheckoutData;
 use Modules\Sales\Enums\OrderStatus;
+use Modules\Sales\Models\Cart;
 use Modules\Sales\Models\Order;
 use Modules\Sales\Models\ShippingRate;
-use Modules\Sales\Notifications\OrderUpdate;
 use Modules\Storefront\Services\Availability;
+use Modules\Storefront\Services\ShopCurrency;
+use Throwable;
 
 /**
- * Turns the bag into an order. Prices always come from the database, never from the browser.
+ * Turns the bag into an order and opens the page to pay it. Prices always come from the database,
+ * never from the browser.
  */
 class CheckoutService
 {
     public function __construct(
         private readonly Availability $availability,
         private readonly Bag $bag,
+        private readonly OrderPayments $payments,
+        private readonly OrderService $orders,
         private readonly ShippingService $shipping,
         private readonly StockService $stock,
-        private readonly StoreSettings $settings,
+        private readonly ShopCurrency $currency,
     ) {}
 
-    public function placeOrder(CheckoutData $data): Order
+    /** @return string The payment page to send the customer to. */
+    public function placeOrder(CheckoutData $data): string
     {
-        $order = DB::transaction(function () use ($data): Order {
-            $this->bag->lock();
+        $this->payments->leave($this->bag->cart());
+        $order = $this->reserve($data);
+
+        try {
+            return $this->payments->start($order);
+        } catch (Throwable $error) {
+            report($error);
+            $this->orders->discardUnpaid($order);
+
+            throw ValidationException::withMessages(['bag' => 'The payment page could not be opened. Nothing was charged. Please try again.']);
+        }
+    }
+
+    /** Holds the items while the customer pays. The bag stays full until they have. */
+    private function reserve(CheckoutData $data): Order
+    {
+        return DB::transaction(function () use ($data): Order {
+            $cart = $this->bag->lock();
+            $this->refuseSecondOrder($cart);
             $lines = $this->readyLines();
             $rate = $this->shipping->findRate($data->shippingRateId, $data->address['country'])
                 ?? throw ValidationException::withMessages(['shipping_rate_id' => 'Choose how you want your order delivered.']);
 
-            $order = $this->createOrder($data, $lines, $rate);
+            $order = $this->createOrder($data, $cart, $lines, $rate);
             $this->addItems($order, $lines);
-            $this->bag->empty();
 
             return $order;
         });
+    }
 
-        Notification::route('mail', $order->email)->notify(new OrderUpdate($order));
-
-        return $order;
+    /** A double click, or a payment that Stripe is still working on. */
+    private function refuseSecondOrder(?Cart $cart): void
+    {
+        if ($cart && Order::query()->where(['cart_id' => $cart->id, 'status' => OrderStatus::Unpaid])->exists()) {
+            throw ValidationException::withMessages(['bag' => 'A payment for this bag is still in progress. Please wait a moment, then try again.']);
+        }
     }
 
     /** @return Collection<int, BagLine> */
@@ -68,22 +92,25 @@ class CheckoutService
     }
 
     /** @param  Collection<int, BagLine>  $lines */
-    private function createOrder(CheckoutData $data, Collection $lines, ShippingRate $rate): Order
+    private function createOrder(CheckoutData $data, Cart $cart, Collection $lines, ShippingRate $rate): Order
     {
         $subtotal = $lines->sum(fn (BagLine $line): int => $line->totalCents());
-        $shipping = $rate->centsFor($subtotal);
+        $shipping = $this->shipping->cents($rate, $subtotal);
 
-        if ($subtotal + $shipping !== Money::cents($data->expectedTotal)) {
+        if ($subtotal + $shipping !== Money::cents($data->expectedTotal) || $this->currency->code() !== $data->expectedCurrency) {
             throw ValidationException::withMessages(['bag' => 'A price changed while you were here. Please check the new total, then order again.']);
         }
 
         return Order::query()->create([
             'token' => Str::random(40),
+            'cart_id' => $cart->id,
             'customer_id' => $data->customerId,
-            'status' => OrderStatus::Placed,
+            'status' => OrderStatus::Unpaid,
             'email' => $data->email,
             'address' => $data->address,
-            'currency' => $this->settings->get('default_currency'),
+            'currency' => $this->currency->code(),
+            'base_currency' => $this->currency->baseCode(),
+            'exchange_rate' => $this->currency->rate(),
             'subtotal' => Money::amount($subtotal),
             'shipping_name' => $rate->name,
             'shipping_price' => Money::amount($shipping),
@@ -100,7 +127,8 @@ class CheckoutService
                 'product_name' => $line->variant->product->name,
                 'variant_title' => $line->variant->title,
                 'sku' => $line->variant->sku,
-                'price' => $line->variant->price,
+                'price' => $line->price,
+                'base_price' => $line->variant->price,
                 'quantity' => $line->quantity,
                 'total' => Money::amount($line->totalCents()),
                 'stock_taken' => $this->availability->isTracked()

@@ -19,12 +19,18 @@ Requirements are PHP 8.4.1 or later, Composer, Node.js 22.12 or later, the PHP
    collections and lengths. Products start as drafts, without shades or prices:
    `php artisan db:seed --class='Modules\Storefront\Database\Seeders\ClientStorefrontSeeder'`.
 
-Emails are sent by a background worker: run `php artisan queue:work` in another
-terminal. In production, keep it running and also run Laravel's scheduler, which
-deletes bags nobody has touched for 60 days.
+Two things must run next to the web server, in production too:
 
-Checkout is closed because payments are not connected yet. To test ordering on
-your machine, set `CHECKOUT_OPEN=true` in `.env`. It is ignored in production.
+- `php artisan queue:work` sends emails
+- `php artisan schedule:work` checks unfinished payments every minute, frees the
+  items of orders nobody paid, deletes bags nobody has touched for 60 days, and
+  updates automatic exchange rates once a day
+  (in production, a cron entry for `php artisan schedule:run` does the same)
+
+Checkout is closed until a Stripe secret key is saved under Payments in the
+admin. Use a test key on your machine and pay with card 4242 4242 4242 4242.
+Production accepts only a live key. The key is encrypted with `APP_KEY`: if that
+changes, enter the Stripe key again.
 
 `composer dev` raises PHP's upload limits with `config/php/uploads.ini`. Set the
 same limits in production, or product photos over 2 MB and customers' videos will
@@ -52,8 +58,12 @@ records, created and named in the admin. Never check a role name in code.
 - `Customers`: shop accounts and saved addresses. They have their own table and
   sign-in, separate from the users of the admin
 - `Sales`: bag, checkout, orders, shipping zones
+- `Payments`: the store's Stripe key and the only class that talks to Stripe
 - `Reviews`: product reviews, checked in the admin before they are shown
 - `Support`: the Help & Feedback page and its tickets
+
+An order starts as unpaid and reserves its items. `OrderPayments` asks Stripe what
+happened and then places the order or removes it. Never trust the browser on this.
 
 Photos and videos from customers go through `CustomerMedia`. They stay in private
 storage (`storage/app/private`, include it in backups) and a controller decides
@@ -83,7 +93,7 @@ function one job:
   new password fields, search
 - `resources/js/components/shop`: product and collection grids, swatches, search
 - `resources/js/components/orders.tsx`: order items, totals and tracking
-- `resources/js/lib/money.ts`: writing prices
+- `resources/js/lib/money.ts`: writing prices, in the shopper's currency unless told otherwise
 - `resources/js/lib/lists.ts`: changing one row of a list in a form
 - `resources/js/layouts`: the admin, sign-in and shop page frames
 - `Notify::success()`, `error()`, `warning()` and `info()`: pop-up notifications
@@ -97,6 +107,16 @@ function one job:
 
 Branding and currency defaults for a new installation are in `config/store.php`.
 They can be changed under Settings.
+
+Prices are typed in the default currency. Shoppers can choose any other store
+currency that has an exchange rate under Settings, and pay in it. Each rate is
+either typed or fetched daily from Frankfurter (`EXCHANGE_RATES_URL`).
+An order keeps the rate it used, and Stripe gets it with the payment. A product can
+have a fixed price in a currency instead of the converted one. In shop code,
+always ask `ShopCurrency` what something costs, never read `price` directly.
+
+Give every `throttle` its own name, as in `throttle:10,1,checkout`. Without one,
+all of a visitor's limited actions count together.
 
 Run `composer test` for the tests and `npm run build` to type-check and build
 the frontend. Tests that use the database should run against a separate

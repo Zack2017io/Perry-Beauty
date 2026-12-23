@@ -20,6 +20,7 @@ class CheckoutRequest extends FormRequest
             ...Address::rules('address.'),
             'shipping_rate_id' => ['required', 'integer'],
             'expected_total' => ['required', 'decimal:0,2'],
+            'expected_currency' => ['required', 'string'],
         ];
     }
 
@@ -42,6 +43,7 @@ class CheckoutRequest extends FormRequest
             address: $this->validated('address'),
             shippingRateId: (int) $this->validated('shipping_rate_id'),
             expectedTotal: (string) $this->validated('expected_total'),
+            expectedCurrency: $this->validated('expected_currency'),
             customerId: $this->user('customer')?->id,
         );
     }

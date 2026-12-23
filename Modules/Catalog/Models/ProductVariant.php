@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * One combination of option values with its own SKU and price. No price means it is not for sale.
  */
-#[Fillable(['title', 'sku', 'price', 'position'])]
+#[Fillable(['title', 'sku', 'price', 'prices', 'position'])]
 class ProductVariant extends Model
 {
     use SoftDeletes;
@@ -19,7 +19,7 @@ class ProductVariant extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['price' => 'decimal:2'];
+        return ['price' => 'decimal:2', 'prices' => 'array'];
     }
 
     /** @return BelongsTo<Product, $this> */
