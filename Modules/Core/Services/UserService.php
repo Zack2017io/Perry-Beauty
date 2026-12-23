@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Modules\Core\DTOs\UserData;
 use Modules\Core\Models\AuditEvent;
+use Modules\Core\Models\Role;
 
 class UserService
 {
@@ -23,6 +24,22 @@ class UserService
             $user->roles()->sync($data->roleIds);
 
             AuditEvent::record('user.created', $user, ['after' => $this->snapshot($user)]);
+
+            return $user;
+        });
+    }
+
+    /** Creates the first user of an installation, or another one if everybody is locked out. */
+    public function createWithFullAccess(string $name, string $email, string $password, string $roleName): User
+    {
+        return DB::transaction(function () use ($name, $email, $password, $roleName): User {
+            $role = Role::query()->where('full_access', true)->first()
+                ?? Role::query()->forceCreate(['name' => $roleName, 'full_access' => true]);
+
+            $user = User::query()->create(['name' => $name, 'email' => $email, 'password' => $password]);
+            $user->roles()->attach($role);
+
+            AuditEvent::record('user.created', $user, ['after' => $this->snapshot($user), 'source' => 'console']);
 
             return $user;
         });

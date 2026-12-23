@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import { Button, Card, Field } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
+import { listError } from '@/lib/forms';
 
 type Props = {
     settings: {
@@ -56,7 +57,7 @@ export default function Settings({ settings }: Props) {
                                     defaultValue={settings.currencies.join(', ')}
                                     required
                                     hint="Three-letter codes, separated by commas."
-                                    error={errors.currencies ?? Object.entries(errors).find(([key]) => key.startsWith('currencies.'))?.[1]}
+                                    error={listError(errors, 'currencies')}
                                 />
                                 <Field label="Default currency" name="default_currency" defaultValue={settings.default_currency} required error={errors.default_currency} />
                             </div>

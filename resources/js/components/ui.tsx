@@ -89,6 +89,17 @@ export function Table({ headings, children }: { headings: string[]; children: Re
     );
 }
 
+/** The name of a record in a table, linked only when the user may open it. */
+export function RecordLink({ href, enabled, children }: { href: string; enabled: boolean; children: ReactNode }) {
+    return enabled ? (
+        <Link href={href} className="font-medium underline">
+            {children}
+        </Link>
+    ) : (
+        <span className="font-medium">{children}</span>
+    );
+}
+
 export function Pagination({ previous, next }: { previous: string | null; next: string | null }) {
     return previous || next ? (
         <nav aria-label="Pages" className="mt-4 flex gap-3">

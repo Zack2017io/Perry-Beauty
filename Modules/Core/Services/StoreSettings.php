@@ -44,26 +44,46 @@ class StoreSettings
             $values['logo_path'] = $logo->store('branding', 'public');
         }
 
-        // Compares loosely so key order inside colors, which jsonb does not keep, is not seen as a change.
-        $changed = array_filter($values, fn (mixed $value, string $key): bool => $value != $before[$key], ARRAY_FILTER_USE_BOTH);
-
-        DB::transaction(function () use ($changed, $before): void {
-            foreach ($changed as $key => $value) {
-                Setting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
-            }
-
-            if ($changed !== []) {
-                AuditEvent::record('settings.updated', changes: [
-                    'before' => array_intersect_key($before, $changed),
-                    'after' => $changed,
-                ]);
-            }
-        });
+        $this->save($this->changedValues($values, $before), $before);
 
         if ($logo && $before['logo_path']) {
             Storage::disk('public')->delete($before['logo_path']);
         }
 
         $this->settings = null;
+    }
+
+    /**
+     * Compares loosely so key order inside colors, which jsonb does not keep, is not seen as a change.
+     *
+     * @param  array<string, mixed>  $values
+     * @param  array<string, mixed>  $before
+     * @return array<string, mixed>
+     */
+    private function changedValues(array $values, array $before): array
+    {
+        return array_filter($values, fn (mixed $value, string $key): bool => $value != $before[$key], ARRAY_FILTER_USE_BOTH);
+    }
+
+    /**
+     * @param  array<string, mixed>  $changed
+     * @param  array<string, mixed>  $before
+     */
+    private function save(array $changed, array $before): void
+    {
+        if ($changed === []) {
+            return;
+        }
+
+        DB::transaction(function () use ($changed, $before): void {
+            foreach ($changed as $key => $value) {
+                Setting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
+            }
+
+            AuditEvent::record('settings.updated', changes: [
+                'before' => array_intersect_key($before, $changed),
+                'after' => $changed,
+            ]);
+        });
     }
 }

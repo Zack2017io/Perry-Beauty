@@ -30,6 +30,18 @@ Permissions are enums named `module::resource::action`. List each module's enum
 in `config/permissions.php`; roles are database
 records, created and named in the admin. Never check a role name in code.
 
+Keep the code light. Reuse what exists before adding something new, and give each
+function one job:
+
+- `resources/js/components/ui.tsx`: buttons, fields, cards, tables, pagination
+- `resources/js/components/forms.tsx`: checkbox lists, save and cancel buttons,
+  new password fields
+- `resources/js/layouts`: the admin and sign-in page frames
+- `Notify::success()`, `error()`, `warning()` and `info()`: pop-up notifications
+- `AuditEvent::record()`: the audit log
+- The `admin` route middleware group: sign-in, active account and two-factor
+- `Modules\Core\Tests\CreatesUsers`: signed-in users for tests
+
 Branding and currency defaults for a new installation are in `config/store.php`.
 They can be changed under Settings.
 

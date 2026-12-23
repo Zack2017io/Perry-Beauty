@@ -9,46 +9,13 @@ use Illuminate\Support\Facades\Notification;
 use Modules\Core\Enums\CorePermission;
 use Modules\Core\Models\AuditEvent;
 use Modules\Core\Models\Role;
+use Modules\Core\Tests\CreatesUsers;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AccessControlTest extends TestCase
 {
-    use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->withoutVite();
-    }
-
-    private function fullAccessRole(): Role
-    {
-        return Role::query()->where('full_access', true)->firstOr(
-            fn () => Role::query()->forceCreate(['name' => 'Anything', 'full_access' => true]),
-        );
-    }
-
-    private function fullAccessUser(): User
-    {
-        $user = User::factory()->withTwoFactor()->create();
-        $user->roles()->attach($this->fullAccessRole());
-
-        return $user;
-    }
-
-    private function userWith(CorePermission ...$permissions): User
-    {
-        $user = User::factory()->withTwoFactor()->create();
-        $user->roles()->attach($this->role(...$permissions));
-
-        return $user;
-    }
-
-    private function role(CorePermission ...$permissions): Role
-    {
-        return Role::query()->create(['name' => fake()->unique()->uuid(), 'permissions' => array_column($permissions, 'value')]);
-    }
+    use CreatesUsers, RefreshDatabase;
 
     /** @return array<string, array{string, CorePermission}> */
     public static function protectedPages(): array

@@ -14,12 +14,6 @@ class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->withoutVite();
-    }
-
     public function test_guests_are_sent_to_sign_in(): void
     {
         $this->get('/admin')->assertRedirect('/admin/login');

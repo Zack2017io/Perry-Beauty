@@ -1,7 +1,9 @@
 import { Form as InertiaForm, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { Button, ButtonLink, Card, Checkbox, Field, FormError } from '@/components/ui';
+import { CheckboxList, FormActions } from '@/components/forms';
+import { Button, Card, Checkbox, Field } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
+import { listError, saveRecord } from '@/lib/forms';
 
 type Props = {
     user: { id: number; name: string; email: string; isActive: boolean; hasTwoFactor: boolean; roleIds: number[] } | null;
@@ -16,15 +18,10 @@ export default function UserForm({ user, roles }: Props) {
         role_ids: user?.roleIds ?? [],
     });
     const { data, setData, errors } = form;
-    const roleError = Object.entries(errors).find(([key]) => key.startsWith('role_ids'))?.[1];
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        if (user) {
-            form.put(`/admin/users/${user.id}`);
-        } else {
-            form.post('/admin/users');
-        }
+        saveRecord(form, '/admin/users', user?.id);
     }
 
     return (
@@ -42,27 +39,15 @@ export default function UserForm({ user, roles }: Props) {
                             hint={user ? undefined : 'We will email a link for choosing a password.'}
                             error={errors.email}
                         />
-                        <fieldset>
-                            <legend className="text-sm font-medium">Roles</legend>
-                            {roles.map((role) => (
-                                <Checkbox
-                                    key={role.id}
-                                    label={role.name}
-                                    checked={data.role_ids.includes(role.id)}
-                                    onChange={(e) =>
-                                        setData('role_ids', e.target.checked ? [...data.role_ids, role.id] : data.role_ids.filter((id) => id !== role.id))
-                                    }
-                                />
-                            ))}
-                            <FormError>{roleError}</FormError>
-                        </fieldset>
+                        <CheckboxList
+                            legend="Roles"
+                            options={roles.map((role) => ({ value: role.id, label: role.name }))}
+                            selected={data.role_ids}
+                            onChange={(roleIds) => setData('role_ids', roleIds)}
+                            error={listError(errors, 'role_ids')}
+                        />
                         <Checkbox label="Can sign in" checked={data.is_active} onChange={(e) => setData('is_active', e.target.checked)} />
-                        <div className="flex gap-3">
-                            <Button disabled={form.processing}>{user ? 'Save' : 'Add user'}</Button>
-                            <ButtonLink variant="secondary" href="/admin/users">
-                                Cancel
-                            </ButtonLink>
-                        </div>
+                        <FormActions label={user ? 'Save' : 'Add user'} processing={form.processing} cancelHref="/admin/users" />
                     </form>
                 </Card>
                 {user?.hasTwoFactor && (

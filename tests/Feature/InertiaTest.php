@@ -14,7 +14,6 @@ class InertiaTest extends TestCase
 
     public function test_web_routes_render_inertia_pages(): void
     {
-        $this->withoutVite();
         Route::middleware('web')->get('/inertia-test', fn () => Inertia::render('Test', ['name' => 'Perri']));
 
         // No real pages exist yet, so skip the page file check.

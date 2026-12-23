@@ -1,5 +1,5 @@
-import { Link, usePage } from '@inertiajs/react';
-import { ButtonLink, Pagination, Table } from '@/components/ui';
+import { usePage } from '@inertiajs/react';
+import { ButtonLink, Pagination, RecordLink, Table } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
 import type { Paginated, SharedProps } from '@/types';
 
@@ -13,14 +13,10 @@ export default function UsersIndex({ users }: { users: Paginated<UserRow> }) {
             <Table headings={['Name', 'Email', 'Roles', 'Two-factor', 'Status']}>
                 {users.data.map((person) => (
                     <tr key={person.id}>
-                        <td className="font-medium">
-                            {person.canUpdate ? (
-                                <Link href={`/admin/users/${person.id}/edit`} className="underline">
-                                    {person.name}
-                                </Link>
-                            ) : (
-                                person.name
-                            )}
+                        <td>
+                            <RecordLink href={`/admin/users/${person.id}/edit`} enabled={person.canUpdate}>
+                                {person.name}
+                            </RecordLink>
                         </td>
                         <td>{person.email}</td>
                         <td>{person.roles.join(', ') || 'None'}</td>

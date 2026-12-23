@@ -1,4 +1,5 @@
 import { Form, router } from '@inertiajs/react';
+import { NewPasswordFields } from '@/components/forms';
 import { Button, Card, Field } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
 
@@ -19,16 +20,7 @@ export default function Security({ twoFactor }: Props) {
                         {({ errors, processing }) => (
                             <>
                                 <Field label="Current password" name="current_password" type="password" autoComplete="current-password" required error={errors.current_password} />
-                                <Field
-                                    label="New password"
-                                    name="password"
-                                    type="password"
-                                    autoComplete="new-password"
-                                    required
-                                    hint="At least 12 characters, with letters and numbers."
-                                    error={errors.password}
-                                />
-                                <Field label="Repeat new password" name="password_confirmation" type="password" autoComplete="new-password" required />
+                                <NewPasswordFields error={errors.password} />
                                 <Button disabled={processing}>Change password</Button>
                             </>
                         )}

@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { NewPasswordFields } from '@/components/forms';
 import { Button, Field } from '@/components/ui';
 import AuthLayout from '@/layouts/AuthLayout';
 
@@ -15,16 +16,7 @@ export default function ResetPassword({ token, email }: { token: string; email: 
                 {({ errors, processing }) => (
                     <>
                         <Field label="Email" name="email" type="email" autoComplete="username" required defaultValue={email ?? ''} error={errors.email} />
-                        <Field
-                            label="New password"
-                            name="password"
-                            type="password"
-                            autoComplete="new-password"
-                            required
-                            hint="At least 12 characters, with letters and numbers."
-                            error={errors.password}
-                        />
-                        <Field label="Repeat new password" name="password_confirmation" type="password" autoComplete="new-password" required />
+                        <NewPasswordFields error={errors.password} />
                         <Button disabled={processing} className="w-full">
                             Save password
                         </Button>

@@ -2,28 +2,24 @@
 
 namespace Modules\Core\Tests\Feature;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Modules\Core\Models\AuditEvent;
-use Modules\Core\Models\Role;
 use Modules\Core\Services\StoreSettings;
+use Modules\Core\Tests\CreatesUsers;
 use Tests\TestCase;
 
 class StoreSettingsTest extends TestCase
 {
-    use RefreshDatabase;
+    use CreatesUsers, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->withoutVite();
         Storage::fake('public');
 
-        $admin = User::factory()->withTwoFactor()->create();
-        $admin->roles()->attach(Role::query()->forceCreate(['name' => 'Anything', 'full_access' => true]));
-        $this->actingAs($admin);
+        $this->actingAs($this->fullAccessUser());
     }
 
     /** @return array<string, mixed> */

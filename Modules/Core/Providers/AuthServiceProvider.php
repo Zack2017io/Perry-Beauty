@@ -41,13 +41,24 @@ class AuthServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Password::defaults(fn () => $this->app->isProduction()
-            ? Password::min(12)->letters()->numbers()->uncompromised()
-            : Password::min(12)->letters()->numbers());
-
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
+        $this->setPasswordRules();
+        $this->registerPages();
+        $this->limitAttempts();
+        $this->recordAuthEvents();
+    }
+
+    private function setPasswordRules(): void
+    {
+        Password::defaults(fn () => $this->app->isProduction()
+            ? Password::min(12)->letters()->numbers()->uncompromised()
+            : Password::min(12)->letters()->numbers());
+    }
+
+    private function registerPages(): void
+    {
         Fortify::loginView(fn () => Inertia::render('admin/auth/Login', ['status' => session('status')]));
         Fortify::requestPasswordResetLinkView(fn () => Inertia::render('admin/auth/ForgotPassword', ['status' => session('status')]));
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('admin/auth/ResetPassword', [
@@ -56,15 +67,16 @@ class AuthServiceProvider extends ServiceProvider
         ]));
         Fortify::twoFactorChallengeView(fn () => Inertia::render('admin/auth/TwoFactorChallenge'));
         Fortify::confirmPasswordView(fn () => Inertia::render('admin/auth/ConfirmPassword'));
+    }
 
+    private function limitAttempts(): void
+    {
         RateLimiter::for('login', fn (Request $request): array => [
             Limit::perMinute(5)->by('login|'.Str::lower((string) $request->string('email')).'|'.$request->ip()),
             Limit::perMinute(20)->by('login|'.$request->ip()),
         ]);
         RateLimiter::for('two-factor', fn (Request $request): Limit => Limit::perMinute(5)
             ->by('two-factor|'.($request->session()->get('login.id') ?? $request->ip())));
-
-        $this->recordAuthEvents();
     }
 
     private function recordAuthEvents(): void
