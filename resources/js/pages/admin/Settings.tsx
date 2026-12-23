@@ -8,6 +8,7 @@ type Props = {
     settings: {
         name: string;
         tagline: string | null;
+        announcement: string | null;
         support_email: string | null;
         colors: Record<string, string>;
         currencies: string[];
@@ -45,6 +46,7 @@ export default function Settings({ settings, modules }: Props) {
                             <div className="max-w-md space-y-5">
                                 <Field label="Store name" name="name" defaultValue={settings.name} required error={errors.name} />
                                 <Field label="Tagline" name="tagline" defaultValue={settings.tagline ?? ''} error={errors.tagline} />
+                                <Field label="Announcement" name="announcement" defaultValue={settings.announcement ?? ''} hint="Shown above the shop's menu. Leave empty to hide it." error={errors.announcement} />
                                 <Field label="Support email" name="support_email" type="email" defaultValue={settings.support_email ?? ''} error={errors.support_email} />
                                 <Field label="Logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" hint="PNG, JPG or WebP, up to 2 MB." error={errors.logo} />
                             </div>

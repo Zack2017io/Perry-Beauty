@@ -30,6 +30,7 @@ class StoreSettingsRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'tagline' => ['nullable', 'string', 'max:200'],
+            'announcement' => ['nullable', 'string', 'max:200'],
             'support_email' => ['nullable', 'email', 'max:255'],
             // No SVG: it can carry scripts.
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],

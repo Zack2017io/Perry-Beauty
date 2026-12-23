@@ -51,3 +51,26 @@
         --notification-slide: 0;
     }
 }
+
+/* Text the merchant writes in Markdown. */
+@layer components {
+    .formatted-text {
+        @apply max-w-prose space-y-4;
+
+        & :is(h1, h2, h3) {
+            @apply pt-4 font-display text-3xl;
+        }
+
+        & ul {
+            @apply list-disc pl-6;
+        }
+
+        & ol {
+            @apply list-decimal pl-6;
+        }
+
+        & a {
+            @apply underline;
+        }
+    }
+}

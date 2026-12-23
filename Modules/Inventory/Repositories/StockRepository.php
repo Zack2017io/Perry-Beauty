@@ -45,6 +45,12 @@ class StockRepository
             ->groupBy('product_variant_id')->map->pluck('on_hand', 'stock_location_id');
     }
 
+    /** @return Builder<StockLevel> The ids of variants with stock, for use inside another query. */
+    public function inStockIds(): Builder
+    {
+        return StockLevel::query()->where('on_hand', '>', 0)->select('product_variant_id');
+    }
+
     public function onHand(ProductVariant $variant): int
     {
         return (int) StockLevel::query()->where('product_variant_id', $variant->id)->sum('on_hand');

@@ -15,14 +15,15 @@ Requirements are PHP 8.4.1 or later, Composer, Node.js 22.12 or later, the PHP
 4. Run `php artisan user:create` to create the first user, who gets full
    access, and to name their role.
 5. Run `composer dev` and `npm run dev` in separate terminals.
-6. Optional: load sample products, all as drafts, with
-   `php artisan db:seed --class='Modules\Catalog\Database\Seeders\SampleCatalogSeeder'`.
+6. For Perri Beauty, load the client's confirmed brand, menu, home page wording,
+   collections and lengths. Products start as drafts, without shades or prices:
+   `php artisan db:seed --class='Modules\Storefront\Database\Seeders\ClientStorefrontSeeder'`.
 
 `composer dev` raises PHP's upload limits with `config/php/uploads.ini`. Set the
 same limits in production, or product photos over 2 MB will be refused.
 
 The admin is at `/admin`. All users must set up an authenticator app on first
-sign-in. There is no storefront yet, so `/` returns 404. With `MAIL_MAILER=log`,
+sign-in. The shop is at `/`. With `MAIL_MAILER=log`,
 emails such as user invitations are written to `storage/logs/laravel.log`.
 
 ## Structure
@@ -39,13 +40,17 @@ records, created and named in the admin. Never check a role name in code.
 - `Catalog`: products, options, variants, photos, collections
 - `Inventory`: stock per location and its history. It uses Catalog; Catalog must
   never use Inventory, because a store can switch Inventory off.
+- `Storefront`: the public shop, and its home page, menus and information pages
+
+Everything the shop shows comes from the database. Never write placeholder
+content in code or seeders: leave out a section that has nothing to show.
 
 A module that stores may switch off is listed in `config/modules.php`.
 
 Static files live in a folder named after their use:
 
 - `resources/sounds/notifications`: one sound per notification type
-- `storage/app/public/branding`, `collections` and `products/{id}`: uploads,
+- `storage/app/public/branding`, `home`, `collections` and `products/{id}`: uploads,
   saved through `PublicFiles`
 
 Keep the code light. Reuse what exists before adding something new, and give each
@@ -54,8 +59,9 @@ function one job:
 - `resources/js/components/ui.tsx`: buttons, fields, cards, tables, pagination
 - `resources/js/components/forms.tsx`: checkbox lists, save and cancel buttons,
   new password fields, search
+- `resources/js/components/shop`: product and collection grids, swatches, search
 - `resources/js/lib/lists.ts`: changing one row of a list in a form
-- `resources/js/layouts`: the admin and sign-in page frames
+- `resources/js/layouts`: the admin, sign-in and shop page frames
 - `Notify::success()`, `error()`, `warning()` and `info()`: pop-up notifications
 - `AuditEvent::record()`: the audit log
 - `ModuleServiceProvider`: loads a module's migrations and admin routes

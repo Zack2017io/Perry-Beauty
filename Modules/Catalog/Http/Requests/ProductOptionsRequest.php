@@ -17,7 +17,7 @@ class ProductOptionsRequest extends FormRequest
         return [
             'options' => ['bail', 'present', 'array', 'max:3', $this->limitVariants(...)],
             'options.*.id' => ['nullable', 'integer', 'distinct'],
-            'options.*.name' => ['required', 'string', 'max:50', 'distinct:ignore_case'],
+            'options.*.name' => ['required', 'string', 'max:50', 'not_regex:/:/', 'distinct:ignore_case'],
             'options.*.has_swatches' => ['required', 'boolean'],
             'options.*.values' => ['required', 'array', 'min:1', $this->rejectRepeatedNames(...)],
             'options.*.values.*.id' => ['nullable', 'integer', 'distinct'],
@@ -31,6 +31,7 @@ class ProductOptionsRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'options.*.name.not_regex' => 'Leave out the colon.',
             'options.*.values.required' => 'Add at least one value.',
             'options.*.values.*.name.required' => 'Name every value.',
         ];

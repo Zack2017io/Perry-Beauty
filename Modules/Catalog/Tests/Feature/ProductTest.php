@@ -5,7 +5,7 @@ namespace Modules\Catalog\Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Modules\Catalog\Database\Seeders\SampleCatalogSeeder;
+use Modules\Catalog\Database\Seeders\ClientCatalogSeeder;
 use Modules\Catalog\Enums\CatalogPermission;
 use Modules\Catalog\Enums\ProductStatus;
 use Modules\Catalog\Models\Collection;
@@ -220,15 +220,15 @@ class ProductTest extends TestCase
         $this->get('/admin/products?status=active')->assertInertia(fn ($page) => $page->has('products.data', 0));
     }
 
-    public function test_the_sample_catalogue_can_be_loaded_twice(): void
+    public function test_the_client_catalogue_can_be_loaded_twice(): void
     {
-        $this->seed(SampleCatalogSeeder::class);
-        $this->seed(SampleCatalogSeeder::class);
+        $this->seed(ClientCatalogSeeder::class);
+        $this->seed(ClientCatalogSeeder::class);
 
         $this->assertSame(3, Product::query()->where('status', ProductStatus::Draft)->count());
-        $this->assertSame(32, ProductVariant::query()->count());
-        $this->assertDatabaseHas('product_variants', ['sku' => 'PB-BS-28-1B']);
+        $this->assertSame(8, ProductVariant::query()->count());
+        $this->assertDatabaseHas('product_variants', ['sku' => 'PB-BS-28', 'price' => null]);
         $this->get('/admin/products/'.Product::query()->value('id').'/edit')->assertInertia(fn ($page) => $page
-            ->has('product.options', 2)->has('product.variants', 12)->has('product.collection_ids', 1));
+            ->has('product.options', 1)->has('product.variants', 3)->has('product.collection_ids', 1));
     }
 }

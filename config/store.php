@@ -6,6 +6,7 @@
 return [
     'name' => 'Perri Beauty',
     'tagline' => 'Luxury in every strand.',
+    'announcement' => null,
     'support_email' => null,
     'logo_path' => null,
     'colors' => [

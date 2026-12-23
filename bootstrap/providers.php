@@ -5,6 +5,7 @@ use Modules\Catalog\Providers\CatalogServiceProvider;
 use Modules\Core\Providers\AuthServiceProvider;
 use Modules\Core\Providers\CoreServiceProvider;
 use Modules\Inventory\Providers\InventoryServiceProvider;
+use Modules\Storefront\Providers\StorefrontServiceProvider;
 
 return [
     AppServiceProvider::class,
@@ -12,4 +13,5 @@ return [
     AuthServiceProvider::class,
     CatalogServiceProvider::class,
     InventoryServiceProvider::class,
+    StorefrontServiceProvider::class,
 ];

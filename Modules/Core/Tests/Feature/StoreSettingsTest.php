@@ -28,6 +28,7 @@ class StoreSettingsTest extends TestCase
         return [
             'name' => 'Another Store',
             'tagline' => config('store.tagline'),
+            'announcement' => 'Hello',
             'support_email' => 'help@example.com',
             'colors' => [...config('store.colors'), 'primary' => '#112233'],
             'currencies' => 'usd, tzs',

@@ -1,0 +1,24 @@
+import type { SharedProps } from '@/types';
+
+export type MenuLink = { label: string; url: string };
+
+export type ShopProps = SharedProps & {
+    shop: { tagline: string | null; announcement: string | null; supportEmail: string | null; menus: { header: MenuLink[]; footer: MenuLink[] } };
+};
+
+export type Photo = { id: number; url: string; alt: string; valueId: number | null };
+export type Value = { id: number; name: string; code: string | null; swatch: string | null };
+export type Option = { name: string; hasSwatches: boolean; values: Value[] };
+
+export type ProductCardData = {
+    id: number;
+    name: string;
+    slug: string;
+    photo: Photo | null;
+    price: string;
+    hasPriceRange: boolean;
+    swatches: Value[];
+    isAvailable: boolean;
+};
+
+export type CollectionData = { id: number; name: string; slug: string; description: string | null; photoUrl: string | null };

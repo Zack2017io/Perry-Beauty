@@ -12,8 +12,13 @@ trait HasSlug
     protected static function bootHasSlug(): void
     {
         static::creating(function (self $model): void {
-            $model->slug ??= self::uniqueSlug($model->name);
+            $model->slug ??= self::uniqueSlug($model->slugSource());
         });
+    }
+
+    protected function slugSource(): string
+    {
+        return $this->name;
     }
 
     private static function uniqueSlug(string $name): string
