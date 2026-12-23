@@ -25,7 +25,7 @@ export default function UsersIndex({ users }: { users: Paginated<UserRow> }) {
                     </tr>
                 ))}
             </Table>
-            <Pagination previous={users.prev_page_url} next={users.next_page_url} />
+            <Pagination page={users} />
         </AdminLayout>
     );
 }

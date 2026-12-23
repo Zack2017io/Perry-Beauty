@@ -3,6 +3,9 @@ import type { ReactNode } from 'react';
 import type { SharedProps } from '@/types';
 
 const sections = [
+    { label: 'Products', href: '/admin/products', permission: 'catalog::products::view' },
+    { label: 'Collections', href: '/admin/collections', permission: 'catalog::collections::manage' },
+    { label: 'Stock', href: '/admin/stock', permission: 'inventory::stock::view' },
     { label: 'Users', href: '/admin/users', permission: 'core::users::view' },
     { label: 'Roles', href: '/admin/roles', permission: 'core::roles::manage' },
     { label: 'Audit log', href: '/admin/audit-log', permission: 'core::audit::view' },

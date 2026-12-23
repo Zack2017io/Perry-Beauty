@@ -32,6 +32,8 @@ class StoreSettingsTest extends TestCase
             'colors' => [...config('store.colors'), 'primary' => '#112233'],
             'currencies' => 'usd, tzs',
             'default_currency' => 'TZS',
+            'low_stock_threshold' => 3,
+            'disabled_modules' => ['inventory'],
             ...$overrides,
         ];
     }
@@ -70,7 +72,8 @@ class StoreSettingsTest extends TestCase
             'colors' => [...config('store.colors'), 'primary' => 'red;}body{display:none'],
             'currencies' => 'USD, DOLLARS',
             'default_currency' => 'EUR',
-        ]))->assertSessionHasErrors(['logo', 'colors.primary', 'currencies.1', 'default_currency']);
+            'disabled_modules' => ['core'],
+        ]))->assertSessionHasErrors(['disabled_modules.0', 'logo', 'colors.primary', 'currencies.1', 'default_currency']);
 
         $this->assertDatabaseEmpty('settings');
     }

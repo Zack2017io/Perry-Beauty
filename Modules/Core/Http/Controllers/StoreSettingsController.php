@@ -18,6 +18,7 @@ class StoreSettingsController
     {
         return Inertia::render('admin/Settings', [
             'settings' => Arr::except($this->settings->all(), 'logo_path'),
+            'modules' => config('modules'),
         ]);
     }
 

@@ -1,5 +1,5 @@
 export type SharedProps = {
-    store: { name: string; logoUrl: string | null };
+    store: { name: string; logoUrl: string | null; currency: string };
     auth: { name: string; permissions: string[] } | null;
 };
 

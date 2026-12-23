@@ -1,0 +1,70 @@
+<?php
+
+namespace Modules\Inventory\Repositories;
+
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Modules\Catalog\Enums\ProductStatus;
+use Modules\Catalog\Models\ProductVariant;
+use Modules\Core\Services\StoreSettings;
+use Modules\Core\Support\Like;
+use Modules\Inventory\Models\StockLevel;
+
+class StockRepository
+{
+    public function __construct(private readonly StoreSettings $settings) {}
+
+    /** @return LengthAwarePaginator<int, ProductVariant> Each variant has a "total_on_hand". */
+    public function paginate(string $search, bool $lowOnly): LengthAwarePaginator
+    {
+        return ProductVariant::query()
+            ->with('product:id,name')
+            ->select('product_variants.*')
+            ->selectSub($this->totalOnHand(), 'total_on_hand')
+            ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->whereLike('sku', Like::contains($search))
+                ->orWhereHas('product', fn (Builder $product) => $product->whereLike('name', Like::contains($search)))))
+            ->when($lowOnly, $this->onlyLow(...))
+            ->orderBy('product_id')->orderBy('position')->orderBy('id')
+            ->paginate(50)->withQueryString();
+    }
+
+    public function countLow(): int
+    {
+        return ProductVariant::query()->tap($this->onlyLow(...))->count();
+    }
+
+    /**
+     * @param  list<int>  $variantIds
+     * @return Collection<int, Collection<int, int>> Quantity by variant, then by location.
+     */
+    public function onHandByLocation(array $variantIds): Collection
+    {
+        return StockLevel::query()->whereIn('product_variant_id', $variantIds)->get()
+            ->groupBy('product_variant_id')->map->pluck('on_hand', 'stock_location_id');
+    }
+
+    public function onHand(ProductVariant $variant): int
+    {
+        return (int) StockLevel::query()->where('product_variant_id', $variant->id)->sum('on_hand');
+    }
+
+    /**
+     * Only variants that are on sale can run low.
+     *
+     * @param  Builder<ProductVariant>  $query
+     */
+    private function onlyLow(Builder $query): void
+    {
+        $query->whereNotNull('price')
+            ->whereRelation('product', 'status', ProductStatus::Active)
+            ->where($this->totalOnHand(), '<=', $this->settings->get('low_stock_threshold'));
+    }
+
+    /** @return Builder<StockLevel> */
+    private function totalOnHand(): Builder
+    {
+        return StockLevel::query()->selectRaw('coalesce(sum(on_hand), 0)')->whereColumn('product_variant_id', 'product_variants.id');
+    }
+}

@@ -18,4 +18,6 @@ return [
     ],
     'currencies' => ['USD', 'CAD', 'GBP', 'AUD'],
     'default_currency' => 'USD',
+    'low_stock_threshold' => 5,
+    'disabled_modules' => [],
 ];

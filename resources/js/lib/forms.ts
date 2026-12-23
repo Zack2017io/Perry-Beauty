@@ -7,7 +7,7 @@ export const listError = (errors: Record<string, string>, field: string) =>
 /** Creates the record, or updates it when it already has an id. */
 export function saveRecord<T extends object>(form: InertiaFormProps<T>, url: string, id?: number) {
     if (id) {
-        form.put(`${url}/${id}`);
+        form.put(`${url}/${id}`, { preserveScroll: true });
     } else {
         form.post(url);
     }

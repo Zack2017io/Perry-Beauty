@@ -1,3 +1,5 @@
+import { Form } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import { Button, ButtonLink, Checkbox, Field, FormError } from '@/components/ui';
 
 type CheckboxListProps<T> = {
@@ -47,5 +49,18 @@ export function NewPasswordFields({ error }: { error?: string }) {
             />
             <Field label="Repeat new password" name="password_confirmation" type="password" autoComplete="new-password" required />
         </>
+    );
+}
+
+/** Filters a list page through its address, so results can be bookmarked. */
+export function SearchForm({ action, search, label, children }: { action: string; search: string; label: string; children?: ReactNode }) {
+    return (
+        <Form action={action} method="get" className="mb-4 flex flex-wrap items-end gap-3" role="search">
+            <div className="min-w-60 grow sm:max-w-xs">
+                <Field label={label} name="search" type="search" defaultValue={search} />
+            </div>
+            {children}
+            <Button variant="secondary">Search</Button>
+        </Form>
     );
 }

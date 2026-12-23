@@ -15,6 +15,11 @@ Requirements are PHP 8.4.1 or later, Composer, Node.js 22.12 or later, the PHP
 4. Run `php artisan user:create` to create the first user, who gets full
    access, and to name their role.
 5. Run `composer dev` and `npm run dev` in separate terminals.
+6. Optional: load sample products, all as drafts, with
+   `php artisan db:seed --class='Modules\Catalog\Database\Seeders\SampleCatalogSeeder'`.
+
+`composer dev` raises PHP's upload limits with `config/php/uploads.ini`. Set the
+same limits in production, or product photos over 2 MB will be refused.
 
 The admin is at `/admin`. All users must set up an authenticator app on first
 sign-in. There is no storefront yet, so `/` returns 404. With `MAIL_MAILER=log`,
@@ -30,17 +35,35 @@ Permissions are enums named `module::resource::action`. List each module's enum
 in `config/permissions.php`; roles are database
 records, created and named in the admin. Never check a role name in code.
 
+- `Core`: users, roles, audit log, settings
+- `Catalog`: products, options, variants, photos, collections
+- `Inventory`: stock per location and its history. It uses Catalog; Catalog must
+  never use Inventory, because a store can switch Inventory off.
+
+A module that stores may switch off is listed in `config/modules.php`.
+
+Static files live in a folder named after their use:
+
+- `resources/sounds/notifications`: one sound per notification type
+- `storage/app/public/branding`, `collections` and `products/{id}`: uploads,
+  saved through `PublicFiles`
+
 Keep the code light. Reuse what exists before adding something new, and give each
 function one job:
 
 - `resources/js/components/ui.tsx`: buttons, fields, cards, tables, pagination
 - `resources/js/components/forms.tsx`: checkbox lists, save and cancel buttons,
-  new password fields
+  new password fields, search
+- `resources/js/lib/lists.ts`: changing one row of a list in a form
 - `resources/js/layouts`: the admin and sign-in page frames
 - `Notify::success()`, `error()`, `warning()` and `info()`: pop-up notifications
 - `AuditEvent::record()`: the audit log
+- `ModuleServiceProvider`: loads a module's migrations and admin routes
+- `HasSlug`: unique web addresses
+- `AdminAlert`: messages on the admin home page
 - The `admin` route middleware group: sign-in, active account and two-factor
 - `Modules\Core\Tests\CreatesUsers`: signed-in users for tests
+- `Modules\Catalog\Tests\CreatesProducts`: products with variants for tests
 
 Branding and currency defaults for a new installation are in `config/store.php`.
 They can be changed under Settings.

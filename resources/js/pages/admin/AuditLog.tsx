@@ -34,7 +34,7 @@ export default function AuditLog({ events }: { events: Paginated<AuditRow> }) {
                     </tr>
                 ))}
             </Table>
-            <Pagination previous={events.prev_page_url} next={events.next_page_url} />
+            <Pagination page={events} />
         </AdminLayout>
     );
 }

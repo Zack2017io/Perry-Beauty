@@ -4,6 +4,7 @@ namespace Modules\Core\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Modules\Core\Enums\CorePermission;
 
 class StoreSettingsRequest extends FormRequest
@@ -37,6 +38,9 @@ class StoreSettingsRequest extends FormRequest
             'currencies' => ['required', 'array', 'min:1'],
             'currencies.*' => ['string', 'distinct', 'regex:/^[A-Z]{3}$/'],
             'default_currency' => ['required', 'string', 'in_array:currencies.*'],
+            'low_stock_threshold' => ['required', 'integer', 'min:0', 'max:100000'],
+            'disabled_modules' => ['present', 'array'],
+            'disabled_modules.*' => ['string', 'distinct', Rule::in(array_keys(config('modules')))],
         ];
     }
 

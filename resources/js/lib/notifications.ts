@@ -1,4 +1,8 @@
 import { router } from '@inertiajs/react';
+import error from '../../sounds/notifications/error.wav';
+import info from '../../sounds/notifications/info.wav';
+import success from '../../sounds/notifications/success.wav';
+import warning from '../../sounds/notifications/warning.wav';
 
 export type NotificationType = 'success' | 'error' | 'warning' | 'info';
 export type Notification = { id: number; type: NotificationType; message: string };
@@ -8,6 +12,8 @@ declare module '@inertiajs/core' {
         flashDataType: { notification?: Omit<Notification, 'id'> };
     }
 }
+
+const sounds: Record<NotificationType, string> = { success, error, warning, info };
 
 let notifications: Notification[] = [];
 let nextId = 1;
@@ -36,35 +42,7 @@ router.on('flash', ({ detail: { flash } }) => {
     }
 });
 
-const tones: Record<NotificationType, [number, number]> = {
-    success: [660, 880],
-    info: [660, 660],
-    warning: [520, 440],
-    error: [330, 220],
-};
-
-let audio: AudioContext | undefined;
-
-/** Two quiet notes, about a quarter of a second in total. */
 function playSound(type: NotificationType) {
-    // Browsers block sound until the user has interacted with the page.
-    if (!navigator.userActivation?.hasBeenActive) {
-        return;
-    }
-
-    audio ??= new AudioContext();
-    const context = audio;
-    void context.resume();
-
-    tones[type].forEach((frequency, index) => {
-        const start = context.currentTime + index * 0.11;
-        const oscillator = context.createOscillator();
-        const volume = context.createGain();
-        oscillator.frequency.value = frequency;
-        volume.gain.setValueAtTime(0.08, start);
-        volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.14);
-        oscillator.connect(volume).connect(context.destination);
-        oscillator.start(start);
-        oscillator.stop(start + 0.14);
-    });
+    // Browsers refuse sound until the user has interacted with the page.
+    new Audio(sounds[type]).play().catch(() => {});
 }

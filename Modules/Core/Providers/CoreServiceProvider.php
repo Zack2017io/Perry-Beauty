@@ -6,17 +6,17 @@ use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
-use Illuminate\Support\ServiceProvider;
 use Modules\Core\Console\Commands\CreateUserCommand;
 use Modules\Core\Http\Middleware\EnsureTwoFactorIsConfirmed;
 use Modules\Core\Http\Middleware\EnsureUserIsActive;
 use Modules\Core\Models\Role;
 use Modules\Core\Policies\RolePolicy;
 use Modules\Core\Policies\UserPolicy;
+use Modules\Core\Services\ModuleSwitches;
 use Modules\Core\Services\PermissionRegistry;
 use Modules\Core\Services\StoreSettings;
 
-class CoreServiceProvider extends ServiceProvider
+class CoreServiceProvider extends ModuleServiceProvider
 {
     public function register(): void
     {
@@ -25,16 +25,16 @@ class CoreServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+        $this->defineAdminMiddleware();
+        $this->loadModule(__DIR__.'/..');
         $this->commands([CreateUserCommand::class]);
 
-        $this->registerRoutes();
         $this->registerPermissions();
         $this->shareStoreWithRootView();
     }
 
     /** Every module's admin routes use the "admin" group, so none can forget a check. */
-    private function registerRoutes(): void
+    private function defineAdminMiddleware(): void
     {
         Route::middlewareGroup('admin', [
             'web',
@@ -43,14 +43,13 @@ class CoreServiceProvider extends ServiceProvider
             EnsureUserIsActive::class,
             EnsureTwoFactorIsConfirmed::class,
         ]);
-
-        Route::middleware('admin')->prefix('admin')->name('admin.')->group(__DIR__.'/../Routes/admin.php');
     }
 
     private function registerPermissions(): void
     {
         foreach ($this->app->make(PermissionRegistry::class)->values() as $permission) {
-            Gate::define($permission, fn (User $user): bool => $user->holdsPermissions([$permission]));
+            Gate::define($permission, fn (User $user): bool => app(ModuleSwitches::class)->allows($permission)
+                && $user->holdsPermissions([$permission]));
         }
 
         Gate::policy(User::class, UserPolicy::class);

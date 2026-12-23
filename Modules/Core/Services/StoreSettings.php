@@ -4,7 +4,6 @@ namespace Modules\Core\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Modules\Core\Models\AuditEvent;
 use Modules\Core\Models\Setting;
 
@@ -15,6 +14,8 @@ class StoreSettings
 {
     /** @var array<string, mixed>|null */
     private ?array $settings = null;
+
+    public function __construct(private readonly PublicFiles $files) {}
 
     /** @return array<string, mixed> */
     public function all(): array
@@ -32,7 +33,7 @@ class StoreSettings
 
     public function logoUrl(): ?string
     {
-        return $this->get('logo_path') ? Storage::disk('public')->url($this->get('logo_path')) : null;
+        return $this->files->url($this->get('logo_path'));
     }
 
     /** @param  array<string, mixed>  $values */
@@ -41,13 +42,13 @@ class StoreSettings
         $before = $this->all();
 
         if ($logo) {
-            $values['logo_path'] = $logo->store('branding', 'public');
+            $values['logo_path'] = $this->files->store($logo, 'branding');
         }
 
         $this->save($this->changedValues($values, $before), $before);
 
-        if ($logo && $before['logo_path']) {
-            Storage::disk('public')->delete($before['logo_path']);
+        if ($logo) {
+            $this->files->delete($before['logo_path']);
         }
 
         $this->settings = null;

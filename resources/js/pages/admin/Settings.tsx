@@ -1,5 +1,6 @@
 import { Form } from '@inertiajs/react';
-import { Button, Card, Field } from '@/components/ui';
+import { useState } from 'react';
+import { Button, Card, Checkbox, Field } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
 import { listError } from '@/lib/forms';
 
@@ -11,7 +12,10 @@ type Props = {
         colors: Record<string, string>;
         currencies: string[];
         default_currency: string;
+        low_stock_threshold: number;
+        disabled_modules: string[];
     };
+    modules: Record<string, string>;
 };
 
 const colorLabels: Record<string, string> = {
@@ -28,10 +32,13 @@ function applyColors(colors: Record<string, string>) {
     Object.entries(colors).forEach(([name, color]) => document.documentElement.style.setProperty(`--brand-${name}`, color));
 }
 
-export default function Settings({ settings }: Props) {
+export default function Settings({ settings, modules }: Props) {
+    const [disabled, setDisabled] = useState(settings.disabled_modules);
+    const toggle = (module: string) => setDisabled(disabled.includes(module) ? disabled.filter((item) => item !== module) : [...disabled, module]);
+
     return (
         <AdminLayout title="Settings">
-            <Form action="/admin/settings" method="put" onSuccess={(page) => applyColors((page.props as unknown as Props).settings.colors)} className="space-y-6">
+            <Form action="/admin/settings" method="put" transform={(data) => ({ ...data, disabled_modules: disabled })} onSuccess={(page) => applyColors((page.props as unknown as Props).settings.colors)} className="space-y-6">
                 {({ errors, processing }) => (
                     <>
                         <Card title="Store">
@@ -59,7 +66,25 @@ export default function Settings({ settings }: Props) {
                                     hint="Three-letter codes, separated by commas."
                                     error={listError(errors, 'currencies')}
                                 />
-                                <Field label="Default currency" name="default_currency" defaultValue={settings.default_currency} required error={errors.default_currency} />
+                                <Field label="Default currency" name="default_currency" defaultValue={settings.default_currency} required hint="Product prices are in this currency. Changing it does not convert them." error={errors.default_currency} />
+                            </div>
+                        </Card>
+                        <Card title="Features">
+                            {Object.entries(modules).map(([module, label]) => (
+                                <Checkbox key={module} label={label} checked={!disabled.includes(module)} onChange={() => toggle(module)} />
+                            ))}
+                            <p className="mb-5 text-sm">Switching a feature off hides it for everyone. Its data is kept.</p>
+                            <div className="max-w-md">
+                                <Field
+                                    label="Low stock level"
+                                    name="low_stock_threshold"
+                                    type="number"
+                                    min={0}
+                                    defaultValue={settings.low_stock_threshold}
+                                    required
+                                    hint="Warn when a variant has this many or fewer left."
+                                    error={errors.low_stock_threshold}
+                                />
                             </div>
                         </Card>
                         <Button disabled={processing}>Save settings</Button>

@@ -41,7 +41,7 @@
     "scripts": {
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "@php artisan serve"
+            "PHP_INI_SCAN_DIR=\":$PWD/config/php\" php artisan serve"
         ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
