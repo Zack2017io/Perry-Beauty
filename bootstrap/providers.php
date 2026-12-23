@@ -6,6 +6,7 @@ use Modules\Catalog\Providers\CatalogServiceProvider;
 use Modules\Core\Providers\AuthServiceProvider;
 use Modules\Core\Providers\CoreServiceProvider;
 use Modules\Customers\Providers\CustomersServiceProvider;
+use Modules\Groups\Providers\GroupsServiceProvider;
 use Modules\Inventory\Providers\InventoryServiceProvider;
 use Modules\Loyalty\Providers\LoyaltyServiceProvider;
 use Modules\Payments\Providers\PaymentsServiceProvider;
@@ -26,6 +27,7 @@ return [
     SalesServiceProvider::class,
     LoyaltyServiceProvider::class,
     AmbassadorsServiceProvider::class,
+    GroupsServiceProvider::class,
     ReviewsServiceProvider::class,
     SupportServiceProvider::class,
 ];

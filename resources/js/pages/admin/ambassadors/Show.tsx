@@ -3,14 +3,14 @@ import CommissionHistory, { type Balances, type History } from '@/components/amb
 import DeleteButton from '@/components/DeleteButton';
 import { Button, Card, Field } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
+import { applicationStatusLabels, type ApplicationStatus } from '@/lib/applications';
 import type { SharedProps } from '@/types';
-import { ambassadorStatusLabels, type AmbassadorStatus } from './Index';
 
 type Ambassador = {
     id: number;
     name: string;
     email: string;
-    status: AmbassadorStatus;
+    status: ApplicationStatus;
     profiles: string;
     about: string;
     code: string | null;
@@ -45,7 +45,7 @@ export default function AmbassadorShow({ ambassador, usualPercentage, ...history
                     )}
                 </div>
                 <div className="space-y-6">
-                    <Card title={ambassadorStatusLabels[status]}>
+                    <Card title={applicationStatusLabels[status]}>
                         <Form action={url} method="put" className="space-y-4">
                             {({ errors, processing }) => (
                                 <>

@@ -3,7 +3,7 @@
 /*
  * What customers read in emails and on their order page, with the name shown in the admin. Change the
  * text there, under Messages. {store} becomes the store's name and, in texts about an order, {order}
- * its number.
+ * its number. Texts about a customer group can use {group}.
  */
 return [
     'order_subject' => ['label' => 'Subject of every order email', 'text' => '{store}: an update on order {order}'],
@@ -24,6 +24,9 @@ return [
     'ambassador_approved_email' => ['label' => 'Email: ambassador approved', 'text' => 'Welcome! You are now one of our ambassadors. Your link is on your ambassador page.'],
     'ambassador_declined_email' => ['label' => 'Email: ambassador application declined', 'text' => 'Thank you for your interest in our ambassador program. We cannot accept your application at this time.'],
     'ambassador_paid_email' => ['label' => 'Email: ambassador paid', 'text' => 'We have sent you your commission. The details are on your ambassador page.'],
+    'group_subject' => ['label' => 'Subject of every email about a customer group', 'text' => '{store}: {group}'],
+    'group_approved_email' => ['label' => 'Email: accepted to a customer group', 'text' => 'Welcome to {group}. Sign in to see your prices.'],
+    'group_declined_email' => ['label' => 'Email: application to a customer group declined', 'text' => 'Thank you for your application to {group}. We cannot accept it at this time.'],
     'ticket_received_email' => ['label' => 'Email: help request received', 'text' => 'We have received your message and will answer as soon as we can.'],
     'ticket_answered_email' => ['label' => 'Email: help request answered', 'text' => 'We have answered your help request.'],
 ];

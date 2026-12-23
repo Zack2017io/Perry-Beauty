@@ -5,9 +5,9 @@ import { Button, Card, Field, FormError } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
 import type { SharedProps } from '@/types';
 
-type Props = { order: OrderDetails; exchange: { base_currency: string; exchange_rate: string }; nextStatuses: OrderStatus[] };
+type Props = { order: OrderDetails; exchange: { base_currency: string; exchange_rate: string }; nextStatuses: OrderStatus[]; customerGroup: string | null };
 
-export default function OrderShow({ order, exchange, nextStatuses }: Props) {
+export default function OrderShow({ order, exchange, nextStatuses, customerGroup }: Props) {
     const permissions = usePage<SharedProps>().props.auth?.permissions ?? [];
     const canManage = permissions.includes('sales::orders::manage');
     const left = (Number(order.total) - Number(order.refunded_total)).toFixed(2);
@@ -21,6 +21,7 @@ export default function OrderShow({ order, exchange, nextStatuses }: Props) {
                 <div className="space-y-6">
                     <Card title={orderStatusLabels[order.status]}>
                         <p className="mb-2 text-sm">Ordered {new Date(order.createdAt).toLocaleString()}</p>
+                        {customerGroup && <p className="mb-2 text-sm">Customer group: {customerGroup}</p>}
                         {exchange.base_currency !== order.currency && (
                             <p className="mb-2 text-sm">
                                 Exchange rate used: 1 {exchange.base_currency} = {Number(exchange.exchange_rate)} {order.currency}

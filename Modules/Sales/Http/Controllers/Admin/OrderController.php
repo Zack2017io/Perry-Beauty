@@ -39,6 +39,7 @@ class OrderController
     {
         return Inertia::render('admin/orders/Show', [
             'order' => $this->presenter->details($order),
+            'customerGroup' => $order->customer_group,
             'exchange' => $order->only(['base_currency', 'exchange_rate']),
             'nextStatuses' => $order->status->next(),
         ]);

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\Ambassadors\Enums\AmbassadorStatus;
+use Modules\Core\Enums\ApplicationStatus;
 use Modules\Customers\Models\Customer;
 use Modules\Sales\Models\Discount;
 
@@ -18,7 +18,7 @@ class Ambassador extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['status' => AmbassadorStatus::class, 'commission_percentage' => 'decimal:2', 'payout_details' => 'encrypted'];
+        return ['status' => ApplicationStatus::class, 'commission_percentage' => 'decimal:2', 'payout_details' => 'encrypted'];
     }
 
     /** @return BelongsTo<Customer, $this> */

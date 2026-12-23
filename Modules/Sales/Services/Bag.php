@@ -8,12 +8,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Enums\ProductStatus;
+use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\ProductVariant;
 use Modules\Core\Services\StoreSettings;
+use Modules\Core\Support\Money;
 use Modules\Sales\DTOs\BagLine;
 use Modules\Sales\Models\Cart;
 use Modules\Sales\Models\CartItem;
 use Modules\Storefront\Services\Availability;
+use Modules\Storefront\Services\BuyerTerms;
 use Modules\Storefront\Services\ShopCurrency;
 
 /**
@@ -28,10 +31,14 @@ class Bag
     /** Stripe takes 100 lines, and delivery is one of them. */
     public const MAX_LINES = 99;
 
+    /** A bag this request started, which its cookie does not know yet. */
+    private ?string $startedToken = null;
+
     public function __construct(
         private readonly Availability $availability,
         private readonly ShopCurrency $currency,
         private readonly StoreSettings $settings,
+        private readonly BuyerTerms $terms,
     ) {}
 
     public function count(): int
@@ -44,13 +51,30 @@ class Bag
     {
         $items = $this->cart()?->items()->with('variant.product.photos', 'variant.product.collections', 'variant.optionValues')->get() ?? collect();
         $available = $this->availability->quantities($items->pluck('product_variant_id'));
+        $byProduct = $items->groupBy('variant.product_id')->map->sum('quantity');
 
         return $items->toBase()->map(fn (CartItem $item): BagLine => new BagLine(
             $item->variant,
-            $this->currency->price($item->variant),
+            $this->currency->price($item->variant, $byProduct[$item->variant->product_id]),
             $item->quantity,
-            $this->problem($item->variant, $item->quantity, $available[$item->product_variant_id]),
+            $this->problem($item->variant, $item->quantity, $available[$item->product_variant_id])
+                ?? $this->tooFew($item->variant->product, $byProduct[$item->variant->product_id]),
         ));
+    }
+
+    /**
+     * Why these items cannot be ordered yet, or null when they can.
+     *
+     * @param  Collection<int, BagLine>  $lines
+     */
+    public function orderProblem(Collection $lines): ?string
+    {
+        $minimum = $this->terms->minimumSubtotal();
+        $minimum = $minimum === null ? null : $this->currency->convert($minimum);
+
+        return $minimum !== null && $lines->sum(fn (BagLine $line): int => $line->totalCents()) < Money::cents($minimum)
+            ? "Your order must be at least {$this->currency->code()} {$minimum} before delivery."
+            : null;
     }
 
     public function add(ProductVariant $variant, int $quantity): void
@@ -65,6 +89,29 @@ class Bag
 
             $this->save($cart, $variant, $current + $quantity);
         });
+    }
+
+    /**
+     * Adds what can be added and leaves out the rest.
+     *
+     * @param  array<int, int>  $quantities  By variant id.
+     * @return list<string> What was left out, and why.
+     */
+    public function addMany(array $quantities): array
+    {
+        $problems = [];
+
+        DB::transaction(function () use ($quantities, &$problems): void {
+            foreach (ProductVariant::withTrashed()->with('product')->findMany(array_keys($quantities)) as $variant) {
+                try {
+                    $this->add($variant, $quantities[$variant->id]);
+                } catch (ValidationException $problem) {
+                    $problems[] = "{$variant->product->name}, {$variant->title}: {$problem->getMessage()}";
+                }
+            }
+        });
+
+        return $problems;
     }
 
     public function setQuantity(ProductVariant $variant, int $quantity): void
@@ -85,7 +132,7 @@ class Bag
 
     public function cart(bool $forUpdate = false): ?Cart
     {
-        $token = request()->cookie(self::COOKIE);
+        $token = $this->startedToken ?? request()->cookie(self::COOKIE);
 
         return is_string($token) ? Cart::query()->where('token', $token)->when($forUpdate, fn ($query) => $query->lockForUpdate())->first() : null;
     }
@@ -118,9 +165,17 @@ class Bag
         };
     }
 
+    private function tooFew(Product $product, int $quantity): ?string
+    {
+        $minimum = $product->is_gift_card ? 1 : $this->terms->minimumQuantity($product);
+
+        return $quantity < $minimum ? "Buy at least {$minimum} of this product. You can mix its options." : null;
+    }
+
     private function start(): Cart
     {
         $cart = Cart::query()->create(['token' => Str::random(40)]);
+        $this->startedToken = $cart->token;
         Cookie::queue(self::COOKIE, $cart->token, $this->settings->get('bag_days') * 24 * 60);
 
         return $cart;

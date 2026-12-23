@@ -14,6 +14,8 @@ export default function AccountLayout({ title, children }: { title: string; chil
         ...links,
         ...(props.hasRewards ? [{ label: 'Rewards', href: '/account/rewards' }] : []),
         ...(props.hasAmbassadors ? [{ label: 'Ambassador', href: '/account/ambassador' }] : []),
+        ...(props.membership ? [{ label: props.membership.name, href: '/account/group' }] : []),
+        ...(props.membership?.isMember ? [{ label: 'Order form', href: '/account/order-form' }] : []),
     ];
 
     return (

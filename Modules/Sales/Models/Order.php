@@ -13,7 +13,7 @@ use Modules\Sales\Enums\OrderStatus;
  * Its id is the order number customers see.
  */
 #[Fillable([
-    'token', 'customer_id', 'status', 'email', 'address', 'currency', 'subtotal',
+    'token', 'customer_id', 'customer_group', 'status', 'email', 'address', 'currency', 'subtotal',
     'shipping_name', 'shipping_price', 'total', 'tracking_number', 'tracking_url',
     'cart_id', 'payment_session_id', 'payment_id', 'refunded_total', 'tax_total', 'discount_id', 'discount_name', 'discount_total',
     'base_currency', 'exchange_rate', 'gift_card_id', 'gift_card_total', 'gift_card_taken', 'gift_card_refunded', 'tax_calculation_id', 'tax_transaction_id',

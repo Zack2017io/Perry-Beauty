@@ -2,12 +2,12 @@ import { Form } from '@inertiajs/react';
 import CommissionHistory, { type History } from '@/components/ambassadors/CommissionHistory';
 import { Button, Field, TextArea } from '@/components/ui';
 import AccountLayout from '@/layouts/AccountLayout';
+import type { ApplicationStatus } from '@/lib/applications';
 
-type Status = 'applied' | 'approved' | 'declined' | 'ended';
 type Work = History & { code: string; hasDiscount: boolean; link: string; percentage: string; minimumPayout: string; daysToWait: number; payoutDetails: string | null };
-type Props = { status: Status | null; work: Work | null; assets: { id: number; name: string }[] };
+type Props = { status: ApplicationStatus | null; work: Work | null; assets: { id: number; name: string }[] };
 
-const statusTexts: Partial<Record<Status, string>> = {
+const statusTexts: Partial<Record<ApplicationStatus, string>> = {
     applied: 'We have your application and will email you our answer.',
     declined: 'We could not accept your application.',
     ended: 'You are no longer an ambassador. Commission you have earned is still paid.',

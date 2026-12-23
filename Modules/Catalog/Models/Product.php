@@ -37,7 +37,7 @@ class Product extends Model
     /** @return HasMany<ProductVariant, $this> */
     public function variants(): HasMany
     {
-        return $this->hasMany(ProductVariant::class)->orderBy('position')->orderBy('id');
+        return $this->hasMany(ProductVariant::class)->chaperone()->orderBy('position')->orderBy('id');
     }
 
     /** @return HasMany<ProductPhoto, $this> */

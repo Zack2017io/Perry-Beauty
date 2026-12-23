@@ -7,13 +7,13 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Ambassadors\Enums\AmbassadorPermission;
-use Modules\Ambassadors\Enums\AmbassadorStatus;
 use Modules\Ambassadors\Http\Requests\AmbassadorRequest;
 use Modules\Ambassadors\Models\Ambassador;
 use Modules\Ambassadors\Services\AmbassadorPresenter;
 use Modules\Ambassadors\Services\AmbassadorProgram;
 use Modules\Ambassadors\Services\Ambassadors;
 use Modules\Ambassadors\Services\Payouts;
+use Modules\Core\Enums\ApplicationStatus;
 use Modules\Core\Services\Notify;
 use Modules\Core\Support\Like;
 
@@ -27,7 +27,7 @@ class AmbassadorController
     public function index(Request $request): Response
     {
         $search = $request->string('search')->trim()->toString();
-        $status = $request->enum('status', AmbassadorStatus::class);
+        $status = $request->enum('status', ApplicationStatus::class);
 
         return Inertia::render('admin/ambassadors/Index', [
             'filters' => ['search' => $search, 'status' => $status],

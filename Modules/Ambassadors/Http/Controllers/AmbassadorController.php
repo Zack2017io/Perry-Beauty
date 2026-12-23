@@ -7,12 +7,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\Ambassadors\Enums\AmbassadorStatus;
 use Modules\Ambassadors\Models\Ambassador;
 use Modules\Ambassadors\Models\AmbassadorAsset;
 use Modules\Ambassadors\Services\AmbassadorPresenter;
 use Modules\Ambassadors\Services\AmbassadorProgram;
 use Modules\Ambassadors\Services\Ambassadors;
+use Modules\Core\Enums\ApplicationStatus;
 use Modules\Core\Services\Notify;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -37,7 +37,7 @@ class AmbassadorController
         return Inertia::render('shop/account/Ambassador', [
             'status' => $ambassador?->status,
             'work' => $ambassador?->code ? $presenter->work($ambassador) : null,
-            'assets' => $ambassador?->status === AmbassadorStatus::Approved ? AmbassadorAsset::query()->latest('id')->get(['id', 'name']) : [],
+            'assets' => $ambassador?->status === ApplicationStatus::Approved ? AmbassadorAsset::query()->latest('id')->get(['id', 'name']) : [],
         ]);
     }
 
@@ -64,7 +64,7 @@ class AmbassadorController
 
     public function asset(Request $request, AmbassadorAsset $asset): StreamedResponse
     {
-        abort_unless($this->find($request)?->status === AmbassadorStatus::Approved, 404);
+        abort_unless($this->find($request)?->status === ApplicationStatus::Approved, 404);
 
         return Storage::disk('local')->download($asset->path, $asset->name.'.'.pathinfo($asset->path, PATHINFO_EXTENSION));
     }

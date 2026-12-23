@@ -4,6 +4,7 @@ use Modules\Ambassadors\Enums\AmbassadorPermission;
 use Modules\Catalog\Enums\CatalogPermission;
 use Modules\Core\Enums\CorePermission;
 use Modules\Customers\Enums\CustomerPermission;
+use Modules\Groups\Enums\GroupPermission;
 use Modules\Inventory\Enums\InventoryPermission;
 use Modules\Loyalty\Enums\LoyaltyPermission;
 use Modules\Payments\Enums\PaymentPermission;
@@ -20,6 +21,7 @@ return [
     CustomerPermission::class,
     LoyaltyPermission::class,
     AmbassadorPermission::class,
+    GroupPermission::class,
     PaymentPermission::class,
     ReviewPermission::class,
     SupportPermission::class,

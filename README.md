@@ -68,6 +68,9 @@ records, created and named in the admin. Never check a role name in code.
 - `Ambassadors`: applications, personal links and codes, commission and payouts. It
   listens to `OrderReserved` and `OrderChanged`; Sales must never use it. Payouts are
   only recorded: the store sends the money itself
+- `Groups`: customer groups such as salons or resellers, with their own application
+  form, prices and minimum quantities. It replaces `BuyerTerms` of Storefront, which
+  every price goes through; other modules must never use Groups
 - `Payments`: the store's Stripe key and the only class that talks to Stripe
 - `Reviews`: product reviews, checked in the admin before they are shown
 - `Support`: the Help & Feedback page and its tickets

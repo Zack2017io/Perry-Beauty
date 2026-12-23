@@ -14,6 +14,8 @@ export type ShopProps = SharedProps & {
     bag: { count: number; canCheckout: boolean };
     hasRewards: boolean;
     hasAmbassadors: boolean;
+    /** The customer group they applied to or are in. */
+    membership: { name: string; isMember: boolean } | null;
     customer: { name: string; email: string } | null;
 };
 

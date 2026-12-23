@@ -26,6 +26,7 @@ export type BagContents = {
     /** What the gift cards in this bag cost. Another gift card cannot pay for them. */
     giftCardsTotal: string;
     isByEmail: boolean;
+    problem: string | null;
     isReady: boolean;
 };
 
@@ -59,7 +60,8 @@ export default function Bag({ contents }: { contents: BagContents }) {
                             />
                             <BagCodes contents={contents} />
                             <p className="text-sm">{contents.isByEmail ? 'Gift cards are sent by email.' : 'Delivery is added at checkout.'}</p>
-                            {!isReady && <p className="text-sm text-red-800">Change or remove the items marked above to continue.</p>}
+                            {contents.problem && <p className="text-sm text-red-800">{contents.problem}</p>}
+                            {lines.some((line) => line.problem) && <p className="text-sm text-red-800">Change or remove the items marked above to continue.</p>}
                             {!canCheckout && <p className="text-sm font-medium">We are not taking orders online yet.</p>}
                             {canCheckout && isReady && (
                                 <Link href="/checkout" className={`${shopButtonClass} w-full`}>

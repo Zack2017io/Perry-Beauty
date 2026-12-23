@@ -18,7 +18,10 @@ class ShopCurrency
 
     private const MINUTES_TO_REMEMBER = 365 * 24 * 60;
 
-    public function __construct(private readonly StoreSettings $settings) {}
+    public function __construct(
+        private readonly StoreSettings $settings,
+        private readonly BuyerTerms $terms,
+    ) {}
 
     public function code(): string
     {
@@ -58,10 +61,22 @@ class ShopCurrency
         return isset($rates[$currency]) ? $this->rate() / $rates[$currency] : null;
     }
 
-    /** The fixed price in this currency, or else the converted one. Null when it is not for sale. */
-    public function price(ProductVariant $variant): ?string
+    /**
+     * What this shopper pays for one: the fixed price in this currency or else the converted one, less
+     * what their terms take off. Null when it is not for sale.
+     *
+     * @param  int  $quantity  How many of the product they buy, all variants together.
+     */
+    public function price(ProductVariant $variant, int $quantity = 1): ?string
     {
-        return $variant->price === null ? null : $this->amount($variant->price, $variant->prices ?? []);
+        if ($variant->price === null) {
+            return null;
+        }
+
+        $price = $this->amount($variant->price, $variant->prices ?? []);
+
+        // A gift card is worth its full price, so nobody gets it for less.
+        return $this->terms->name() === null || $variant->product->is_gift_card ? $price : $this->withTerms($variant, $price, $quantity);
     }
 
     /** The same as price(), for sorting and filtering in the database. */
@@ -70,13 +85,25 @@ class ShopCurrency
         $code = $this->code();
 
         // Both come from validated settings: a three-letter code and a number.
-        return DB::raw($code === $this->baseCode() ? 'price' : sprintf("coalesce((prices->>'%s')::numeric, round(price * %.10F, 2))", $code, $this->rate()));
+        $price = $code === $this->baseCode() ? 'price' : sprintf("coalesce((prices->>'%s')::numeric, round(price * %.10F, 2))", $code, $this->rate());
+        $percentage = $this->terms->usualPercentage();
+
+        // shortcut: leaves out a group's rules for single products, add them if members miss products when filtering by price
+        return DB::raw($percentage > 0 ? sprintf('round(%s * %.4F, 2)', $price, 1 - $percentage / 100) : $price);
     }
 
     /** @param  array<string, string>  $fixed  Amounts by currency code that are used as they are. */
     public function amount(string $amount, array $fixed): string
     {
         return $this->code() === $this->baseCode() ? $amount : $fixed[$this->code()] ?? $this->convert($amount);
+    }
+
+    private function withTerms(ProductVariant $variant, string $price, int $quantity): string
+    {
+        $cents = (int) round(Money::cents($price) * (1 - $this->terms->percentage($variant->product, $quantity) / 100));
+        $fixed = $this->terms->fixedPrice($variant);
+
+        return Money::amount($fixed === null ? $cents : min($cents, Money::cents($this->convert($fixed))));
     }
 
     public function convert(string $amount): string

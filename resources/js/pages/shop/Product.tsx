@@ -4,6 +4,7 @@ import AddToBag from '@/components/shop/AddToBag';
 import OptionPicker from '@/components/shop/OptionPicker';
 import PhotoGallery from '@/components/shop/PhotoGallery';
 import ProductGrid from '@/components/shop/ProductGrid';
+import TermsText, { type ProductTerms } from '@/components/shop/TermsText';
 import type { Option, Photo, ProductCardData } from '@/components/shop/types';
 import ShopLayout, { ShopSection } from '@/layouts/ShopLayout';
 import { useMoney } from '@/lib/money';
@@ -15,6 +16,7 @@ type ProductDetails = {
     description: string | null;
     specifications: { name: string; value: string }[];
     photos: Photo[];
+    terms: ProductTerms | null;
     options: Option[];
     variants: Variant[];
 };
@@ -56,6 +58,7 @@ function Details({ product }: { product: ProductDetails }) {
                     <h1 className="font-display text-4xl sm:text-5xl">{product.name}</h1>
                     <VariantStatus variant={variant} />
                 </div>
+                {product.terms && <TermsText terms={product.terms} />}
                 {options.map((option) => (
                     <OptionPicker
                         key={option.name}

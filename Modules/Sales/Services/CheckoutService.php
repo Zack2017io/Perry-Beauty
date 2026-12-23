@@ -21,6 +21,7 @@ use Modules\Sales\Models\Discount;
 use Modules\Sales\Models\Order;
 use Modules\Sales\Models\ShippingRate;
 use Modules\Storefront\Services\Availability;
+use Modules\Storefront\Services\BuyerTerms;
 use Modules\Storefront\Services\ShopCurrency;
 use Throwable;
 
@@ -41,6 +42,7 @@ class CheckoutService
         private readonly ShippingService $shipping,
         private readonly StockService $stock,
         private readonly ShopCurrency $currency,
+        private readonly BuyerTerms $terms,
     ) {}
 
     /** @return string The page to send the customer to: Stripe's, or the order when nothing is left to pay. */
@@ -126,6 +128,10 @@ class CheckoutService
             throw ValidationException::withMessages(['bag' => 'Something in your bag is no longer available. Please check your bag.']);
         }
 
+        if ($problem = $this->bag->orderProblem($lines)) {
+            throw ValidationException::withMessages(['bag' => $problem]);
+        }
+
         return $lines;
     }
 
@@ -159,6 +165,7 @@ class CheckoutService
             'token' => Str::random(40),
             'cart_id' => $cart->id,
             'customer_id' => $data->customerId,
+            'customer_group' => $this->terms->name(),
             'status' => OrderStatus::Unpaid,
             'email' => $data->email,
             'address' => $data->address,

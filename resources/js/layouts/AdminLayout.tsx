@@ -14,6 +14,8 @@ const sections = [
     { label: 'Gift cards', href: '/admin/gift-cards', permission: 'sales::gift-cards::manage' },
     { label: 'Loyalty', href: '/admin/loyalty', permission: 'loyalty::program::manage' },
     { label: 'Ambassadors', href: '/admin/ambassadors', permission: 'ambassadors::ambassadors::manage' },
+    { label: 'Customer groups', href: '/admin/groups', permission: 'groups::groups::manage' },
+    { label: 'Group members', href: '/admin/group-members', permission: 'groups::members::manage' },
     { label: 'Shipping', href: '/admin/shipping', permission: 'sales::shipping::manage' },
     { label: 'Payments', href: '/admin/payments', permission: 'payments::settings::manage' },
     { label: 'Shop content', href: '/admin/content', permission: 'storefront::content::manage' },

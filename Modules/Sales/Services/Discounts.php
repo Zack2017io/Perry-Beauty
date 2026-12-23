@@ -10,6 +10,7 @@ use Modules\Sales\DTOs\BagLine;
 use Modules\Sales\Enums\DiscountKind;
 use Modules\Sales\Models\Cart;
 use Modules\Sales\Models\Discount;
+use Modules\Storefront\Services\BuyerTerms;
 use Modules\Storefront\Services\ShopCurrency;
 
 /**
@@ -17,7 +18,10 @@ use Modules\Storefront\Services\ShopCurrency;
  */
 class Discounts
 {
-    public function __construct(private readonly ShopCurrency $currency) {}
+    public function __construct(
+        private readonly ShopCurrency $currency,
+        private readonly BuyerTerms $terms,
+    ) {}
 
     /** @param  Collection<int, BagLine>  $lines */
     public function forBag(Collection $lines, ?Cart $cart, ?string $email): BagDiscount
@@ -37,6 +41,10 @@ class Discounts
     public function codeProblem(string $code, Collection $lines, ?string $email): ?string
     {
         $discount = $this->find($code);
+
+        if (! $this->terms->allowsDiscounts()) {
+            return "Discount codes do not work with {$this->terms->name()} prices.";
+        }
 
         return $discount ? $this->problem($discount, $lines, $email) : 'This code is not valid.';
     }
@@ -71,6 +79,10 @@ class Discounts
     /** @param  Collection<int, BagLine>  $lines */
     private function bestAutomatic(Collection $lines): ?AppliedDiscount
     {
+        if (! $this->terms->allowsDiscounts()) {
+            return null;
+        }
+
         return Discount::query()->whereNull('code')->where('is_active', true)->orderBy('id')->get()
             ->filter(fn (Discount $discount): bool => $this->problem($discount, $lines, null) === null)
             ->map(fn (Discount $discount): AppliedDiscount => $this->apply($discount, $lines))

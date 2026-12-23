@@ -2,13 +2,11 @@ import { usePage } from '@inertiajs/react';
 import { SearchForm } from '@/components/forms';
 import { ButtonLink, Pagination, RecordLink, Select, Table } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
+import { applicationStatusLabels, type ApplicationStatus } from '@/lib/applications';
 import type { Paginated, SharedProps } from '@/types';
 
-export type AmbassadorStatus = 'applied' | 'approved' | 'declined' | 'ended';
-export const ambassadorStatusLabels: Record<AmbassadorStatus, string> = { applied: 'Applied', approved: 'Approved', declined: 'Declined', ended: 'Ended' };
-
-type Row = { id: number; name: string; email: string; status: AmbassadorStatus; code: string | null; payable: string };
-type Props = { ambassadors: Paginated<Row>; filters: { search: string; status: AmbassadorStatus | null }; currency: string; minimumPayout: string };
+type Row = { id: number; name: string; email: string; status: ApplicationStatus; code: string | null; payable: string };
+type Props = { ambassadors: Paginated<Row>; filters: { search: string; status: ApplicationStatus | null }; currency: string; minimumPayout: string };
 
 export default function AmbassadorIndex({ ambassadors, filters, currency, minimumPayout }: Props) {
     const canManageProgram = usePage<SharedProps>().props.auth?.permissions.includes('ambassadors::program::manage');
@@ -20,7 +18,7 @@ export default function AmbassadorIndex({ ambassadors, filters, currency, minimu
                 <div className="w-40">
                     <Select label="Status" name="status" defaultValue={filters.status ?? ''}>
                         <option value="">All</option>
-                        {Object.entries(ambassadorStatusLabels).map(([value, label]) => (
+                        {Object.entries(applicationStatusLabels).map(([value, label]) => (
                             <option key={value} value={value}>
                                 {label}
                             </option>
@@ -41,7 +39,7 @@ export default function AmbassadorIndex({ ambassadors, filters, currency, minimu
                             </td>
                             <td>{ambassador.email}</td>
                             <td>{ambassador.code}</td>
-                            <td>{ambassadorStatusLabels[ambassador.status]}</td>
+                            <td>{applicationStatusLabels[ambassador.status]}</td>
                             <td className={isDue(ambassador.payable) ? 'font-semibold' : ''}>
                                 {currency} {ambassador.payable}
                                 {isDue(ambassador.payable) && ' · pay now'}

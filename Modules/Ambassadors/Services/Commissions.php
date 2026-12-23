@@ -4,9 +4,9 @@ namespace Modules\Ambassadors\Services;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Modules\Ambassadors\Enums\AmbassadorStatus;
 use Modules\Ambassadors\Models\Ambassador;
 use Modules\Ambassadors\Models\Referral;
+use Modules\Core\Enums\ApplicationStatus;
 use Modules\Core\Support\Money;
 use Modules\Sales\Models\Order;
 
@@ -66,7 +66,7 @@ class Commissions
     /** @return Builder<Ambassador> */
     public function working(): Builder
     {
-        return Ambassador::query()->where('status', AmbassadorStatus::Approved);
+        return Ambassador::query()->where('status', ApplicationStatus::Approved);
     }
 
     private function fromCookie(): ?Ambassador

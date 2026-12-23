@@ -20,6 +20,7 @@ class ProductPresenter
         private readonly Availability $availability,
         private readonly PublicFiles $files,
         private readonly ShopCurrency $currency,
+        private readonly BuyerTerms $terms,
     ) {}
 
     /**
@@ -33,7 +34,7 @@ class ProductPresenter
 
         return $products->map(function (Product $product) use ($inStock): array {
             $variants = $this->onSale($product);
-            $prices = $variants->map($this->currency->price(...))->sort()->values();
+            $prices = $variants->map(fn (ProductVariant $variant): ?string => $this->currency->price($variant))->sort()->values();
 
             return [
                 ...$product->only(['id', 'name', 'slug', 'rating_average', 'rating_count']),
@@ -55,6 +56,7 @@ class ProductPresenter
 
         return [
             ...$product->only(['name', 'slug', 'description', 'specifications']),
+            'terms' => $this->terms($product),
             'photos' => $product->photos->map($this->photo(...))->all(),
             'options' => $this->options($product, $variants)->all(),
             'variants' => $variants->map(fn (ProductVariant $variant): array => [
@@ -63,6 +65,16 @@ class ProductPresenter
                 'valueIds' => $variant->optionValues->modelKeys(),
                 'isAvailable' => $inStock->contains($variant->id),
             ])->values()->all(),
+        ];
+    }
+
+    /** @return array{name: string, tiers: list<array{quantity: int, percentage: string}>, minimum: int}|null What a member of a customer group gets. */
+    public function terms(Product $product): ?array
+    {
+        return $this->terms->name() === null || $product->is_gift_card ? null : [
+            'name' => $this->terms->name(),
+            'tiers' => $this->terms->tiers($product),
+            'minimum' => $this->terms->minimumQuantity($product),
         ];
     }
 

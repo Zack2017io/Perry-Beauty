@@ -1,8 +1,9 @@
 <?php
 
-namespace Modules\Ambassadors\Enums;
+namespace Modules\Core\Enums;
 
-enum AmbassadorStatus: string
+/** For anything a customer applies for and the store decides on. */
+enum ApplicationStatus: string
 {
     case Applied = 'applied';
     case Approved = 'approved';

@@ -11,16 +11,20 @@ use Modules\Sales\DTOs\BagLine;
 
 class BagPresenter
 {
-    public function __construct(private readonly PublicFiles $files) {}
+    public function __construct(
+        private readonly Bag $bag,
+        private readonly PublicFiles $files,
+    ) {}
 
     /**
      * @param  Collection<int, BagLine>  $lines
      * @param  array<string, mixed>|null  $giftCard  From GiftCardPayments::forBag().
-     * @return array{lines: list<array<string, mixed>>, subtotal: string, discount: array<string, mixed>, giftCard: ?array<string, mixed>, giftCardsTotal: string, isByEmail: bool, isReady: bool}
+     * @return array{lines: list<array<string, mixed>>, subtotal: string, discount: array<string, mixed>, giftCard: ?array<string, mixed>, giftCardsTotal: string, isByEmail: bool, problem: ?string, isReady: bool}
      */
     public function present(Collection $lines, BagDiscount $discount, ?array $giftCard): array
     {
         $good = $lines->whereNull('problem');
+        $problem = $this->bag->orderProblem($good);
 
         return [
             'lines' => $lines->map($this->line(...))->values()->all(),
@@ -35,7 +39,8 @@ class BagPresenter
             'giftCard' => $giftCard,
             'giftCardsTotal' => Money::amount($good->filter->isGiftCard()->sum(fn (BagLine $line): int => $line->totalCents())),
             'isByEmail' => $lines->isNotEmpty() && $lines->every->isGiftCard(),
-            'isReady' => $lines->isNotEmpty() && $good->count() === $lines->count(),
+            'problem' => $problem,
+            'isReady' => $lines->isNotEmpty() && $good->count() === $lines->count() && ! $problem,
         ];
     }
 
