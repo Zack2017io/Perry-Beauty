@@ -40,7 +40,7 @@ class Bag
     /** @return Collection<int, BagLine> */
     public function lines(): Collection
     {
-        $items = $this->cart()?->items()->with('variant.product.photos', 'variant.optionValues')->get() ?? collect();
+        $items = $this->cart()?->items()->with('variant.product.photos', 'variant.product.collections', 'variant.optionValues')->get() ?? collect();
         $available = $this->availability->quantities($items->pluck('product_variant_id'));
 
         return $items->toBase()->map(fn (CartItem $item): BagLine => new BagLine(

@@ -8,11 +8,15 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Support\Money;
 use Modules\Inventory\Services\StockService;
+use Modules\Payments\DTOs\Payment;
+use Modules\Payments\Enums\PaymentState;
 use Modules\Payments\Exceptions\UnknownTaxLocation;
+use Modules\Sales\DTOs\BagDiscount;
 use Modules\Sales\DTOs\BagLine;
 use Modules\Sales\DTOs\CheckoutData;
 use Modules\Sales\Enums\OrderStatus;
 use Modules\Sales\Models\Cart;
+use Modules\Sales\Models\Discount;
 use Modules\Sales\Models\Order;
 use Modules\Sales\Models\ShippingRate;
 use Modules\Storefront\Services\Availability;
@@ -28,6 +32,7 @@ class CheckoutService
     public function __construct(
         private readonly Availability $availability,
         private readonly Bag $bag,
+        private readonly Discounts $discounts,
         private readonly OrderPayments $payments,
         private readonly OrderService $orders,
         private readonly ShippingService $shipping,
@@ -35,11 +40,17 @@ class CheckoutService
         private readonly ShopCurrency $currency,
     ) {}
 
-    /** @return string The payment page to send the customer to. */
+    /** @return string The page to send the customer to: Stripe's, or the order when a discount paid for it all. */
     public function placeOrder(CheckoutData $data): string
     {
         $this->payments->leave($this->bag->cart());
         $order = $this->reserve($data);
+
+        if ((float) $order->total === 0.0) {
+            $this->orders->confirmPaid($order, new Payment(PaymentState::Paid));
+
+            return route('shop.order', $order->token);
+        }
 
         try {
             return $this->payments->start($order);
@@ -65,8 +76,11 @@ class CheckoutService
             $rate = $this->shipping->findRate($data->shippingRateId, $data->address['country'])
                 ?? throw ValidationException::withMessages(['shipping_rate_id' => 'Choose how you want your order delivered.']);
 
-            $order = $this->createOrder($data, $cart, $lines, $rate);
-            $this->addItems($order, $lines);
+            $discount = $this->discounts->forBag($lines, $cart, $data->email);
+            $this->holdDiscount($discount, $lines, $data->email);
+
+            $order = $this->createOrder($data, $cart, $lines, $rate, $discount);
+            $this->addItems($order, $lines, $discount);
 
             return $order;
         });
@@ -96,14 +110,30 @@ class CheckoutService
         return $lines;
     }
 
+    /**
+     * Two people cannot both take the last use of a discount.
+     *
+     * @param  Collection<int, BagLine>  $lines
+     */
+    private function holdDiscount(BagDiscount $discount, Collection $lines, string $email): void
+    {
+        $id = $discount->applied?->discount->id;
+        $held = $id ? Discount::query()->lockForUpdate()->find($id) : null;
+
+        if ($id && (! $held || $this->discounts->problem($held, $lines, $email))) {
+            throw ValidationException::withMessages(['bag' => 'Your discount is no longer available. Please check the new total, then order again.']);
+        }
+    }
+
     /** @param  Collection<int, BagLine>  $lines */
-    private function createOrder(CheckoutData $data, Cart $cart, Collection $lines, ShippingRate $rate): Order
+    private function createOrder(CheckoutData $data, Cart $cart, Collection $lines, ShippingRate $rate, BagDiscount $discount): Order
     {
         $subtotal = $lines->sum(fn (BagLine $line): int => $line->totalCents());
-        $shipping = $this->shipping->cents($rate, $subtotal);
+        $goods = $subtotal - $discount->cents();
+        $shipping = $discount->freesDelivery() ? 0 : $this->shipping->cents($rate, $goods);
 
-        if ($subtotal + $shipping !== Money::cents($data->expectedTotal) || $this->currency->code() !== $data->expectedCurrency) {
-            throw ValidationException::withMessages(['bag' => 'A price changed while you were here. Please check the new total, then order again.']);
+        if ($goods + $shipping !== Money::cents($data->expectedTotal) || $this->currency->code() !== $data->expectedCurrency) {
+            throw ValidationException::withMessages(['bag' => $discount->problem ?? 'A price changed while you were here. Please check the new total, then order again.']);
         }
 
         return Order::query()->create([
@@ -119,12 +149,15 @@ class CheckoutService
             'subtotal' => Money::amount($subtotal),
             'shipping_name' => $rate->name,
             'shipping_price' => Money::amount($shipping),
-            'total' => Money::amount($subtotal + $shipping),
+            'discount_id' => $discount->applied?->discount->id,
+            'discount_name' => $discount->applied?->label(),
+            'discount_total' => Money::amount($discount->cents()),
+            'total' => Money::amount($goods + $shipping),
         ]);
     }
 
     /** @param  Collection<int, BagLine>  $lines */
-    private function addItems(Order $order, Collection $lines): void
+    private function addItems(Order $order, Collection $lines, BagDiscount $discount): void
     {
         foreach ($lines->sortBy('variant.id') as $line) {
             $order->items()->create([
@@ -136,6 +169,7 @@ class CheckoutService
                 'base_price' => $line->variant->price,
                 'quantity' => $line->quantity,
                 'total' => Money::amount($line->totalCents()),
+                'discount' => Money::amount($discount->applied->centsByVariant[$line->variant->id] ?? 0),
                 'stock_taken' => $this->availability->isTracked()
                     ? $this->stock->take($line->variant->id, $line->quantity, "Order {$order->id}")
                     : [],

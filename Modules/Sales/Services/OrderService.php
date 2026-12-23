@@ -10,6 +10,7 @@ use Modules\Core\Support\Money;
 use Modules\Inventory\Services\StockService;
 use Modules\Payments\DTOs\Payment;
 use Modules\Sales\Enums\OrderStatus;
+use Modules\Sales\Models\Cart;
 use Modules\Sales\Models\CartItem;
 use Modules\Sales\Models\Order;
 use Modules\Sales\Models\OrderItem;
@@ -36,6 +37,7 @@ class OrderService
                 'tax_total' => Money::amount($payment->taxCents),
                 'total' => Money::amount(Money::cents($order->total) + $payment->taxCents),
             ]);
+            Cart::query()->whereKey($order->cart_id)->update(['discount_code' => null]);
             CartItem::query()->where('cart_id', $order->cart_id)->whereIn('product_variant_id', $order->items->pluck('product_variant_id'))->delete();
 
             return true;

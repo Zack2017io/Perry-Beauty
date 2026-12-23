@@ -3,6 +3,7 @@
 namespace Modules\Sales\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Catalog\Models\ProductVariant;
@@ -10,17 +11,21 @@ use Modules\Core\Services\Notify;
 use Modules\Sales\Http\Requests\BagItemRequest;
 use Modules\Sales\Services\Bag;
 use Modules\Sales\Services\BagPresenter;
+use Modules\Sales\Services\Discounts;
 use Modules\Sales\Services\OrderPayments;
 
 class BagController
 {
     public function __construct(private readonly Bag $bag) {}
 
-    public function show(BagPresenter $presenter, OrderPayments $payments): Response
+    public function show(Request $request, BagPresenter $presenter, Discounts $discounts, OrderPayments $payments): Response
     {
         $payments->leave($this->bag->cart());
 
-        return Inertia::render('shop/Bag', ['contents' => $presenter->present($this->bag->lines())]);
+        $lines = $this->bag->lines();
+        $discount = $discounts->forBag($lines, $this->bag->cart(), $request->user('customer')?->email);
+
+        return Inertia::render('shop/Bag', ['contents' => $presenter->present($lines, $discount)]);
     }
 
     public function store(BagItemRequest $request, ProductVariant $variant): RedirectResponse

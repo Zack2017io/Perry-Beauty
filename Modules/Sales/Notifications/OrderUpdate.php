@@ -44,6 +44,7 @@ class OrderUpdate extends Notification implements ShouldQueue
             ->greeting("Order {$this->order->id}")
             ->line($summary)
             ->lines($this->order->items->map(fn (OrderItem $item): string => "{$item->quantity} × {$item->product_name}, {$item->variant_title}"))
+            ->when($this->order->discount_name, fn (MailMessage $mail, string $name) => $mail->line("Discount: {$name}"))
             ->when((float) $this->order->tax_total > 0, fn (MailMessage $mail) => $mail->line("Tax: {$this->order->currency} {$this->order->tax_total}"))
             ->line("Total: {$this->order->currency} {$this->order->total}")
             ->when($this->order->tracking_number, fn (MailMessage $mail, string $number) => $mail->line("Tracking number: {$number}"))

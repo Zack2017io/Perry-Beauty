@@ -95,14 +95,25 @@ class OrderPayments
         $this->sync($order);
     }
 
+    /**
+     * A discounted item is sent as one line, because its new price may not divide evenly by the quantity.
+     *
+     * @return array{name: string, cents: int, quantity: int}
+     */
+    private function line(OrderItem $item): array
+    {
+        $name = "{$item->product_name}, {$item->variant_title}";
+        $discount = Money::cents($item->discount);
+
+        return $discount > 0
+            ? ['name' => "{$item->quantity} × {$name} (after discount)", 'cents' => Money::cents($item->total) - $discount, 'quantity' => 1]
+            : ['name' => $name, 'cents' => Money::cents($item->price), 'quantity' => $item->quantity];
+    }
+
     /** @return list<array{name: string, cents: int, quantity: int, isDelivery?: bool}> */
     private function lines(Order $order): array
     {
-        $lines = $order->items->map(fn (OrderItem $item): array => [
-            'name' => "{$item->product_name}, {$item->variant_title}",
-            'cents' => Money::cents($item->price),
-            'quantity' => $item->quantity,
-        ])->all();
+        $lines = $order->items->map($this->line(...))->all();
 
         $shipping = Money::cents($order->shipping_price);
 

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A shopper's bag.
  */
-#[Fillable(['token'])]
+#[Fillable(['token', 'discount_code'])]
 class Cart extends Model
 {
     use MassPrunable;

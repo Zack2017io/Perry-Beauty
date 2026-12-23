@@ -19,7 +19,7 @@ class ShippingService
      *
      * @return list<array{code: string, name: string, rates: list<array<string, mixed>>}>
      */
-    public function destinations(int $subtotalCents): array
+    public function destinations(int $subtotalCents, bool $isFree): array
     {
         return ShippingZone::query()->with('rates')->get()
             ->flatMap(fn (ShippingZone $zone): array => array_map(fn (string $code): array => [
@@ -27,14 +27,14 @@ class ShippingService
                 'name' => Country::name($code),
                 'rates' => $zone->rates->map(fn (ShippingRate $rate): array => [
                     ...$rate->only(['id', 'name', 'delivery_estimate']),
-                    'price' => Money::amount($this->cents($rate, $subtotalCents)),
+                    'price' => Money::amount($isFree ? 0 : $this->cents($rate, $subtotalCents)),
                 ])->all(),
             ], $zone->countries))
             ->filter(fn (array $country): bool => $country['rates'] !== [])
             ->sortBy('name')->values()->all();
     }
 
-    /** What this delivery costs in the shopper's currency, for a subtotal in that currency. */
+    /** What this delivery costs in the shopper's currency, for a subtotal in that currency after discounts. */
     public function cents(ShippingRate $rate, int $subtotalCents): int
     {
         $isFree = $rate->free_from !== null && $subtotalCents >= Money::cents($this->currency->convert($rate->free_from));

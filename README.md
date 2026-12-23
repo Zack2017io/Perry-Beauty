@@ -119,6 +119,11 @@ An order keeps the rate it used, and Stripe gets it with the payment. A product 
 have a fixed price in a currency instead of the converted one. In shop code,
 always ask `ShopCurrency` what something costs, never read `price` directly.
 
+A bag gets one discount: the shopper's code, or an automatic one if that saves
+more. `Discounts` decides, and every rule is set in the admin. An order keeps the
+discount's name and each item's part of it. An order that costs nothing skips
+Stripe.
+
 Give every `throttle` its own name, as in `throttle:10,1,checkout`. Without one,
 all of a visitor's limited actions count together.
 

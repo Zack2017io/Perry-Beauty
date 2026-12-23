@@ -22,6 +22,8 @@ export type OrderDetails = OrderSummary & {
     tracking_url: string | null;
     refunded_total: string;
     tax_total: string;
+    discount_name: string | null;
+    discount_total: string;
     isPaid: boolean;
     address: { [Part in keyof Address]: string | null } & { countryName: string };
     items: { id: number; product_name: string; variant_title: string; sku: string; price: string; quantity: number; total: string }[];
@@ -57,6 +59,7 @@ export function OrderContents({ order, reviewUrl }: { order: OrderDetails; revie
             <Totals
                 rows={[
                     ['Subtotal', money(order.subtotal)],
+                    ...discountRow(order.discount_name, order.discount_total, money),
                     [order.shipping_name, money(order.shipping_price)],
                     ...(Number(order.tax_total) > 0 ? [['Tax', money(order.tax_total)] as [string, string]] : []),
                 ]}
@@ -66,6 +69,10 @@ export function OrderContents({ order, reviewUrl }: { order: OrderDetails; revie
         </div>
     );
 }
+
+/** The discount as a line of the totals, or nothing. */
+export const discountRow = (name: string | null, amount: string, money: (amount: string) => string): [string, string][] =>
+    name ? [[name, Number(amount) > 0 ? `−${money(amount)}` : 'Free delivery']] : [];
 
 export function Totals({ rows, total, totalLabel = 'Total' }: { rows: [string, ReactNode][]; total: string; totalLabel?: string }) {
     return (

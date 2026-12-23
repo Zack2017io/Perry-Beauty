@@ -1,7 +1,8 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { Totals } from '@/components/orders';
+import { discountRow, Totals } from '@/components/orders';
 import AddressFields, { emptyAddress, toFormAddress, type Address, type SavedAddress } from '@/components/shop/AddressFields';
+import DiscountCode from '@/components/shop/DiscountCode';
 import type { ShopProps } from '@/components/shop/types';
 import { Button, Field, FormError, Select } from '@/components/ui';
 import ShopLayout, { ShopSection } from '@/layouts/ShopLayout';
@@ -25,7 +26,7 @@ export default function Checkout({ contents, destinations, addresses, collectsTa
     const { address } = form.data;
     const rates = destinations.find((destination) => destination.code === address.country)?.rates ?? [];
     const rate = rates.find((item) => item.id === form.data.shipping_rate_id) ?? rates[0];
-    const total = (Number(contents.subtotal) + Number(rate?.price ?? 0)).toFixed(2);
+    const total = (Number(contents.subtotal) - Number(contents.discount.amount) + Number(rate?.price ?? 0)).toFixed(2);
 
     // The server works the total out again and refuses the order if it differs from the one shown.
     form.transform((data) => ({ ...data, shipping_rate_id: rate?.id, expected_total: total, expected_currency: shop.currency }) as never);
@@ -83,17 +84,19 @@ export default function Checkout({ contents, destinations, addresses, collectsTa
                             <Totals
                                 rows={[
                                     ['Subtotal', money(contents.subtotal)],
+                                    ...discountRow(contents.discount.label, contents.discount.amount, money),
                                     ['Delivery', rate ? money(rate.price) : 'Choose a country'],
                                 ]}
                                 total={money(total)}
                                 totalLabel={collectsTax ? 'Total before tax' : 'Total'}
                             />
                             <div className="mt-6 space-y-4">
+                                <DiscountCode key={contents.discount.code} code={contents.discount.code} problem={contents.discount.problem} />
                                 <FormError>{errors.bag}</FormError>
                                 <Button disabled={form.processing || !rate} className="w-full">
-                                    Continue to payment
+                                    {Number(total) > 0 ? 'Continue to payment' : 'Place order'}
                                 </Button>
-                                <p className="text-sm">
+                                <p className="text-sm" hidden={Number(total) === 0}>
                                     You pay on the secure page of Stripe, our payment provider.
                                     {collectsTax && ' It shows any sales tax for your address before you pay.'}
                                 </p>

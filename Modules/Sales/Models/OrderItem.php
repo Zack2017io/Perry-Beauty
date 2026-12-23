@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Catalog\Models\ProductVariant;
 
-#[Fillable(['product_variant_id', 'product_name', 'variant_title', 'sku', 'price', 'base_price', 'quantity', 'total', 'stock_taken'])]
+#[Fillable(['product_variant_id', 'product_name', 'variant_title', 'sku', 'price', 'base_price', 'quantity', 'total', 'discount', 'stock_taken'])]
 class OrderItem extends Model
 {
     /** @return BelongsTo<Order, $this> */
@@ -25,6 +25,6 @@ class OrderItem extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['price' => 'decimal:2', 'base_price' => 'decimal:2', 'total' => 'decimal:2', 'stock_taken' => 'array'];
+        return ['price' => 'decimal:2', 'base_price' => 'decimal:2', 'total' => 'decimal:2', 'discount' => 'decimal:2', 'stock_taken' => 'array'];
     }
 }
