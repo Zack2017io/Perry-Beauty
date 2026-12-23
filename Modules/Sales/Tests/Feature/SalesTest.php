@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Notification;
 use Modules\Catalog\Enums\ProductStatus;
 use Modules\Catalog\Models\ProductVariant;
 use Modules\Catalog\Tests\CreatesProducts;
+use Modules\Core\Enums\CorePermission;
 use Modules\Core\Models\Setting;
 use Modules\Core\Services\StoreSettings;
 use Modules\Core\Tests\CreatesUsers;
@@ -513,5 +514,41 @@ class SalesTest extends TestCase
         $this->actingAs($this->userWith(SalesPermission::ManageOrders));
         $this->put("/admin/orders/{$order->id}", ['status' => 'cancelled'])->assertSessionHasNoErrors();
         $this->assertSame([2914, '29.14'], [$this->refundedCents, $order->refresh()->refunded_total]);
+    }
+
+    public function test_delivery_can_have_its_own_price_per_currency(): void
+    {
+        app(StoreSettings::class)->update(['exchange_rates' => ['GBP' => '0.5']]);
+        $rate = ['name' => 'Post', 'price' => '8', 'free_from' => '100', 'delivery_estimate' => null];
+        $save = fn (array $changes) => $this->actingAs($this->userWith(SalesPermission::ManageShipping))
+            ->post('/admin/shipping', ['name' => 'US', 'countries' => 'us', 'rates' => [[...$rate, ...$changes]]]);
+        $save(['prices' => ['EUR' => '1']])->assertSessionHasErrors('rates.0.prices');
+        $save(['prices' => ['GBP' => '3.50'], 'free_from_prices' => ['GBP' => '15']])->assertSessionHasNoErrors();
+
+        $this->withCookie('currency', 'GBP');
+        $this->add(1);
+        $this->get('/checkout')->assertInertia(fn ($page) => $page->where('destinations.0.rates.0.price', '3.50'));
+        $this->add(1);
+        $this->get('/checkout')->assertInertia(fn ($page) => $page->where('destinations.0.rates.0.price', '0.00'));
+
+        ShippingZone::query()->sole()->rates()->update(['prices' => '{}', 'free_from_prices' => '{}']);
+        $this->get('/checkout')->assertInertia(fn ($page) => $page->where('destinations.0.rates.0.price', '4.00'));
+    }
+
+    public function test_the_store_writes_its_own_order_messages(): void
+    {
+        $this->actingAs($this->userWith())->put('/admin/messages', [])->assertForbidden();
+        $this->actingAs($this->userWith(CorePermission::ManageMessages));
+        $this->get('/admin/messages')->assertOk();
+        $this->put('/admin/messages', ['order_subject' => 'Hi from {store} about {order}', 'order_placed_email' => 'Thanks, lovely!', 'order_placed_page' => ''])->assertSessionHasNoErrors();
+
+        $order = $this->payOrder();
+        $store = config('store.name');
+        Notification::assertSentOnDemand(OrderUpdate::class, function (OrderUpdate $update, array $channels, AnonymousNotifiable $to) use ($order, $store): bool {
+            $mail = $update->toMail($to);
+
+            return $mail->subject === "Hi from {$store} about {$order->id}" && $mail->introLines[0] === 'Thanks, lovely!';
+        });
+        $this->get("/orders/{$order->token}")->assertInertia(fn ($page) => $page->where('message', config('messages.order_placed_page.text')));
     }
 }

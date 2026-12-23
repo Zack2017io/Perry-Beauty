@@ -50,10 +50,18 @@ class ShopCurrency
         return $this->settings->exchangeRates()[$this->code()] ?? 1.0;
     }
 
+    /** What one unit of any currency costs in the shopper's. Null when the store has no rate for it. */
+    public function rateFrom(string $currency): ?float
+    {
+        $rates = [...$this->settings->exchangeRates(), $this->baseCode() => 1.0];
+
+        return isset($rates[$currency]) ? $this->rate() / $rates[$currency] : null;
+    }
+
     /** The fixed price in this currency, or else the converted one. Null when it is not for sale. */
     public function price(ProductVariant $variant): ?string
     {
-        return $variant->price === null ? null : $this->fixedPrice($variant) ?? $this->convert($variant->price);
+        return $variant->price === null ? null : $this->amount($variant->price, $variant->prices ?? []);
     }
 
     /** The same as price(), for sorting and filtering in the database. */
@@ -65,13 +73,14 @@ class ShopCurrency
         return DB::raw($code === $this->baseCode() ? 'price' : sprintf("coalesce((prices->>'%s')::numeric, round(price * %.10F, 2))", $code, $this->rate()));
     }
 
+    /** @param  array<string, string>  $fixed  Amounts by currency code that are used as they are. */
+    public function amount(string $amount, array $fixed): string
+    {
+        return $this->code() === $this->baseCode() ? $amount : $fixed[$this->code()] ?? $this->convert($amount);
+    }
+
     public function convert(string $amount): string
     {
         return Money::amount((int) round(Money::cents($amount) * $this->rate()));
-    }
-
-    private function fixedPrice(ProductVariant $variant): ?string
-    {
-        return $this->code() === $this->baseCode() ? null : $variant->prices[$this->code()] ?? null;
     }
 }

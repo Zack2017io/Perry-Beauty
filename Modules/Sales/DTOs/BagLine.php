@@ -15,6 +15,11 @@ final readonly class BagLine
         public ?string $problem,
     ) {}
 
+    public function isGiftCard(): bool
+    {
+        return $this->variant->product->is_gift_card;
+    }
+
     public function totalCents(): int
     {
         return Money::cents((string) $this->price) * $this->quantity;

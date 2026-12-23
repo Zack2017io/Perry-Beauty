@@ -30,6 +30,7 @@ class ProductRequest extends FormRequest
             'specifications.*' => ['array:name,value'],
             'specifications.*.name' => ['required', 'string', 'max:100'],
             'specifications.*.value' => ['required', 'string', 'max:500'],
+            'is_gift_card' => ['boolean'],
             'collection_ids' => ['present', 'array'],
             'collection_ids.*' => ['integer', 'distinct', 'exists:collections,id'],
         ];
@@ -62,6 +63,7 @@ class ProductRequest extends FormRequest
             skuPrefix: $this->validated('sku_prefix'),
             specifications: array_values($this->validated('specifications')),
             collectionIds: array_map(intval(...), $this->validated('collection_ids')),
+            isGiftCard: $this->boolean('is_gift_card'),
         );
     }
 }

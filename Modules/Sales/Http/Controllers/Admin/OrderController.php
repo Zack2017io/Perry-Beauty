@@ -54,7 +54,7 @@ class OrderController
 
     public function refund(RefundRequest $request, Order $order, OrderRefunds $refunds): RedirectResponse
     {
-        abort_unless($order->payment_id !== null, 404);
+        abort_unless($order->isPaid(), 404);
         $refunds->refund($order, $request->cents());
         Notify::success('The refund was sent.');
 

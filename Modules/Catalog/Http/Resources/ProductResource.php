@@ -20,7 +20,7 @@ class ProductResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            ...$this->only(['id', 'name', 'description', 'status', 'sku_prefix', 'specifications']),
+            ...$this->only(['id', 'name', 'description', 'status', 'sku_prefix', 'specifications', 'is_gift_card']),
             'collection_ids' => $this->collections->pluck('id')->all(),
             'options' => $this->options->map(fn (ProductOption $option): array => [
                 ...$option->only(['id', 'name', 'has_swatches']),

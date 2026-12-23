@@ -33,27 +33,32 @@ class CheckoutService
         private readonly Availability $availability,
         private readonly Bag $bag,
         private readonly Discounts $discounts,
+        private readonly GiftCardPayments $giftCards,
         private readonly OrderPayments $payments,
         private readonly OrderService $orders,
+        private readonly OrderTaxes $taxes,
         private readonly ShippingService $shipping,
         private readonly StockService $stock,
         private readonly ShopCurrency $currency,
     ) {}
 
-    /** @return string The page to send the customer to: Stripe's, or the order when a discount paid for it all. */
+    /** @return string The page to send the customer to: Stripe's, or the order when nothing is left to pay. */
     public function placeOrder(CheckoutData $data): string
     {
-        $this->payments->leave($this->bag->cart());
+        $cart = $this->bag->cart();
+        $this->payments->leave($cart);
         $order = $this->reserve($data);
 
-        if ((float) $order->total === 0.0) {
-            $this->orders->confirmPaid($order, new Payment(PaymentState::Paid));
-
-            return route('shop.order', $order->token);
-        }
-
         try {
-            return $this->payments->start($order);
+            $this->useGiftCard($order, $cart);
+
+            if ($order->dueCents() > 0) {
+                return $this->payments->start($order);
+            }
+        } catch (ValidationException $problem) {
+            $this->orders->discardUnpaid($order);
+
+            throw $problem;
         } catch (UnknownTaxLocation) {
             $this->orders->discardUnpaid($order);
 
@@ -64,6 +69,18 @@ class CheckoutService
 
             throw ValidationException::withMessages(['bag' => 'The payment page could not be opened. Nothing was charged. Please try again.']);
         }
+
+        $this->orders->confirmPaid($order, new Payment(PaymentState::Paid));
+
+        return route('shop.order', $order->token);
+    }
+
+    private function useGiftCard(Order $order, ?Cart $cart): void
+    {
+        if ($cart?->gift_card_id && $order->dueCents() > 0) {
+            $this->taxes->add($order);
+            $this->giftCards->pay($order, $cart->gift_card_id);
+        }
     }
 
     /** Holds the items while the customer pays. The bag stays full until they have. */
@@ -73,7 +90,7 @@ class CheckoutService
             $cart = $this->bag->lock();
             $this->refuseSecondOrder($cart);
             $lines = $this->readyLines();
-            $rate = $this->shipping->findRate($data->shippingRateId, $data->address['country'])
+            $rate = $lines->every->isGiftCard() ? ShippingRate::byEmail() : $this->shipping->findRate($data->shippingRateId, $data->address['country'])
                 ?? throw ValidationException::withMessages(['shipping_rate_id' => 'Choose how you want your order delivered.']);
 
             $discount = $this->discounts->forBag($lines, $cart, $data->email);
@@ -168,9 +185,10 @@ class CheckoutService
                 'price' => $line->price,
                 'base_price' => $line->variant->price,
                 'quantity' => $line->quantity,
+                'is_gift_card' => $line->isGiftCard(),
                 'total' => Money::amount($line->totalCents()),
                 'discount' => Money::amount($discount->applied->centsByVariant[$line->variant->id] ?? 0),
-                'stock_taken' => $this->availability->isTracked()
+                'stock_taken' => $this->availability->isTracked() && ! $line->isGiftCard()
                     ? $this->stock->take($line->variant->id, $line->quantity, "Order {$order->id}")
                     : [],
             ]);

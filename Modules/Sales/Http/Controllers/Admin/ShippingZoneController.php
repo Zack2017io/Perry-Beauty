@@ -6,6 +6,7 @@ use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Services\Notify;
+use Modules\Core\Services\StoreSettings;
 use Modules\Core\Support\Country;
 use Modules\Sales\Http\Requests\ShippingZoneRequest;
 use Modules\Sales\Models\ShippingRate;
@@ -14,7 +15,10 @@ use Modules\Sales\Services\ShippingService;
 
 class ShippingZoneController
 {
-    public function __construct(private readonly ShippingService $shipping) {}
+    public function __construct(
+        private readonly StoreSettings $settings,
+        private readonly ShippingService $shipping,
+    ) {}
 
     public function index(): Response
     {
@@ -29,7 +33,7 @@ class ShippingZoneController
 
     public function create(): Response
     {
-        return Inertia::render('admin/shipping/Form', ['zone' => null]);
+        return $this->form(null);
     }
 
     public function store(ShippingZoneRequest $request): RedirectResponse
@@ -39,12 +43,7 @@ class ShippingZoneController
 
     public function edit(ShippingZone $zone): Response
     {
-        return Inertia::render('admin/shipping/Form', [
-            'zone' => [
-                ...$zone->only(['id', 'name', 'countries']),
-                'rates' => $zone->rates->map(fn (ShippingRate $rate): array => $rate->only(['name', 'price', 'free_from', 'delivery_estimate'])),
-            ],
-        ]);
+        return $this->form($zone);
     }
 
     public function update(ShippingZoneRequest $request, ShippingZone $zone): RedirectResponse
@@ -60,9 +59,20 @@ class ShippingZoneController
         return to_route('admin.shipping.index');
     }
 
+    private function form(?ShippingZone $zone): Response
+    {
+        return Inertia::render('admin/shipping/Form', [
+            'zone' => $zone ? [
+                ...$zone->only(['id', 'name', 'countries']),
+                'rates' => $zone->rates->map(fn (ShippingRate $rate): array => $rate->only(['name', 'price', 'free_from', 'delivery_estimate', 'prices', 'free_from_prices'])),
+            ] : null,
+            'exchangeRates' => $this->settings->exchangeRates(),
+        ]);
+    }
+
     private function save(ShippingZone $zone, ShippingZoneRequest $request): RedirectResponse
     {
-        $this->shipping->save($zone, $request->validated('name'), array_values($request->validated('countries')), array_values($request->validated('rates')));
+        $this->shipping->save($zone, $request->validated('name'), array_values($request->validated('countries')), $request->rates());
         Notify::success("{$zone->name} was saved.");
 
         return to_route('admin.shipping.index');

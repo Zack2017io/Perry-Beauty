@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Core\Enums\CorePermission;
 use Modules\Core\Http\Controllers\AuditEventController;
 use Modules\Core\Http\Controllers\HomeController;
+use Modules\Core\Http\Controllers\MessageController;
 use Modules\Core\Http\Controllers\RoleController;
 use Modules\Core\Http\Controllers\SecurityController;
 use Modules\Core\Http\Controllers\StoreSettingsController;
@@ -36,4 +37,9 @@ Route::get('audit-log', AuditEventController::class)->can(CorePermission::ViewAu
 Route::middleware('can:'.CorePermission::ManageSettings->value)->group(function () {
     Route::get('settings', [StoreSettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [StoreSettingsController::class, 'update'])->name('settings.update');
+});
+
+Route::middleware('can:'.CorePermission::ManageMessages->value)->group(function () {
+    Route::get('messages', [MessageController::class, 'edit'])->name('messages.edit');
+    Route::put('messages', [MessageController::class, 'update'])->name('messages.update');
 });

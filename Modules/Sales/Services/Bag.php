@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Enums\ProductStatus;
 use Modules\Catalog\Models\ProductVariant;
+use Modules\Core\Services\StoreSettings;
 use Modules\Sales\DTOs\BagLine;
 use Modules\Sales\Models\Cart;
 use Modules\Sales\Models\CartItem;
@@ -30,6 +31,7 @@ class Bag
     public function __construct(
         private readonly Availability $availability,
         private readonly ShopCurrency $currency,
+        private readonly StoreSettings $settings,
     ) {}
 
     public function count(): int
@@ -119,7 +121,7 @@ class Bag
     private function start(): Cart
     {
         $cart = Cart::query()->create(['token' => Str::random(40)]);
-        Cookie::queue(self::COOKIE, $cart->token, Cart::LIFETIME_DAYS * 24 * 60);
+        Cookie::queue(self::COOKIE, $cart->token, $this->settings->get('bag_days') * 24 * 60);
 
         return $cart;
     }

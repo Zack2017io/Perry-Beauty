@@ -19,14 +19,15 @@ class ShippingService
      *
      * @return list<array{code: string, name: string, rates: list<array<string, mixed>>}>
      */
-    public function destinations(int $subtotalCents, bool $isFree): array
+    public function destinations(int $subtotalCents, bool $isFree, bool $isByEmail): array
     {
         return ShippingZone::query()->with('rates')->get()
             ->flatMap(fn (ShippingZone $zone): array => array_map(fn (string $code): array => [
                 'code' => $code,
                 'name' => Country::name($code),
-                'rates' => $zone->rates->map(fn (ShippingRate $rate): array => [
-                    ...$rate->only(['id', 'name', 'delivery_estimate']),
+                'rates' => ($isByEmail ? collect([ShippingRate::byEmail()]) : $zone->rates)->map(fn (ShippingRate $rate): array => [
+                    ...$rate->only(['name', 'delivery_estimate']),
+                    'id' => $rate->id ?? 0,
                     'price' => Money::amount($isFree ? 0 : $this->cents($rate, $subtotalCents)),
                 ])->all(),
             ], $zone->countries))
@@ -37,9 +38,9 @@ class ShippingService
     /** What this delivery costs in the shopper's currency, for a subtotal in that currency after discounts. */
     public function cents(ShippingRate $rate, int $subtotalCents): int
     {
-        $isFree = $rate->free_from !== null && $subtotalCents >= Money::cents($this->currency->convert($rate->free_from));
+        $isFree = $rate->free_from !== null && $subtotalCents >= Money::cents($this->currency->amount($rate->free_from, $rate->free_from_prices));
 
-        return $isFree ? 0 : Money::cents($this->currency->convert($rate->price));
+        return $isFree ? 0 : Money::cents($this->currency->amount($rate->price, $rate->prices));
     }
 
     public function findRate(int $id, string $country): ?ShippingRate
@@ -85,7 +86,7 @@ class ShippingService
     {
         return [
             ...$zone->only(['name', 'countries']),
-            'rates' => $zone->rates()->get(['name', 'price', 'free_from', 'delivery_estimate'])->toArray(),
+            'rates' => $zone->rates()->get(['name', 'price', 'free_from', 'delivery_estimate', 'prices', 'free_from_prices'])->toArray(),
         ];
     }
 }

@@ -5,6 +5,7 @@ namespace Modules\Payments\Services;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Modules\Core\Services\StoreSettings;
 use Modules\Payments\DTOs\Payment;
 use Modules\Payments\DTOs\PaymentRequest;
 use Modules\Payments\Enums\PaymentState;
@@ -21,13 +22,16 @@ class StripeGateway
 
     private const VERSION = '2026-12-16.endive';
 
-    /** Stripe's shortest is 30, and items stay reserved this long. */
-    private const MINUTES_TO_PAY = 35;
-
     /** Stripe's code for delivery. Products use the default code of the store's Stripe account. */
-    private const DELIVERY_TAX_CODE = 'txcd_92010001';
+    public const DELIVERY_TAX_CODE = 'txcd_92010001';
 
-    public function __construct(private readonly PaymentSettings $settings) {}
+    /** Not taxed when bought, only when spent. */
+    public const GIFT_CARD_TAX_CODE = 'txcd_10502000';
+
+    public function __construct(
+        private readonly PaymentSettings $settings,
+        private readonly StoreSettings $store,
+    ) {}
 
     /** Whether Stripe lets this key do what a store needs first: open payment pages. */
     public function accepts(string $key): bool
@@ -44,7 +48,7 @@ class StripeGateway
     /** @return array{id: string, url: string} The payment page to send the customer to. */
     public function start(PaymentRequest $payment): array
     {
-        $collectsTax = $this->settings->collectsTax();
+        $collectsTax = $this->settings->collectsTax() && ! $payment->hasTax;
 
         $session = $this->client()->withHeader('Idempotency-Key', "start-{$payment->reference}")->post('checkout/sessions', [
             'mode' => 'payment',
@@ -56,7 +60,7 @@ class StripeGateway
                     'currency' => strtolower($payment->currency),
                     'unit_amount' => $line['cents'],
                     'tax_behavior' => 'exclusive',
-                    'product_data' => ['name' => $line['name'], ...($line['isDelivery'] ?? false) ? ['tax_code' => self::DELIVERY_TAX_CODE] : []],
+                    'product_data' => ['name' => $line['name'], ...isset($line['taxCode']) ? ['tax_code' => $line['taxCode']] : []],
                 ],
             ], $payment->lines),
             'payment_intent_data' => ['shipping' => $this->shipping($payment->address), 'metadata' => $payment->metadata],
@@ -64,14 +68,10 @@ class StripeGateway
             'adaptive_pricing' => ['enabled' => 'false'],
             'success_url' => $payment->doneUrl,
             'cancel_url' => $payment->backUrl,
-            'expires_at' => now()->addMinutes(self::MINUTES_TO_PAY)->getTimestamp(),
+            'expires_at' => now()->addMinutes($this->store->get('minutes_to_pay'))->getTimestamp(),
         ]);
 
-        if ($session->json('error.code') === 'customer_tax_location_invalid') {
-            throw new UnknownTaxLocation;
-        }
-
-        $session->throw();
+        $this->throwUnlessTaxed($session);
 
         return ['id' => $session['id'], 'url' => $session['url']];
     }
@@ -105,6 +105,59 @@ class StripeGateway
         if (in_array($refund['status'], ['failed', 'canceled'], true)) {
             throw new RuntimeException("Stripe refund {$refund['id']} is {$refund['status']}.");
         }
+    }
+
+    /**
+     * The tax on a whole order, for when the payment page does not charge all of it.
+     *
+     * @param  list<array{cents: int, quantity: int, taxCode?: string}>  $lines
+     * @param  array<string, ?string>  $address
+     * @return array{id: string, cents: int}
+     */
+    public function calculateTax(string $currency, array $lines, array $address): array
+    {
+        $charged = array_values(array_filter($lines, fn (array $line): bool => $line['cents'] > 0));
+
+        $calculation = $this->client()->post('tax/calculations', [
+            'currency' => strtolower($currency),
+            'line_items' => array_map(fn (array $line, int $index): array => [
+                'amount' => $line['cents'] * $line['quantity'],
+                'quantity' => $line['quantity'],
+                'reference' => "line-{$index}",
+                'tax_behavior' => 'exclusive',
+                ...isset($line['taxCode']) ? ['tax_code' => $line['taxCode']] : [],
+            ], $charged, array_keys($charged)),
+            'customer_details' => ['address' => $this->shipping($address)['address'], 'address_source' => 'shipping'],
+        ]);
+        $this->throwUnlessTaxed($calculation);
+
+        return ['id' => $calculation['id'], 'cents' => $calculation['tax_amount_exclusive']];
+    }
+
+    /** @return string What reverseTax() needs. */
+    public function recordTax(string $calculationId, string $reference): string
+    {
+        return $this->client()->withHeader('Idempotency-Key', "tax-{$reference}")
+            ->post('tax/transactions/create_from_calculation', ['calculation' => $calculationId, 'reference' => $reference])->throw()['id'];
+    }
+
+    public function reverseTax(string $transactionId, int $cents, string $reference): void
+    {
+        $this->client()->withHeader('Idempotency-Key', "tax-{$reference}")->post('tax/transactions/create_reversal', [
+            'mode' => 'partial',
+            'original_transaction' => $transactionId,
+            'reference' => $reference,
+            'flat_amount' => -$cents,
+        ])->throw();
+    }
+
+    private function throwUnlessTaxed(Response $response): void
+    {
+        if ($response->json('error.code') === 'customer_tax_location_invalid') {
+            throw new UnknownTaxLocation;
+        }
+
+        $response->throw();
     }
 
     /** Stripe works tax out from the address of a customer it knows. */

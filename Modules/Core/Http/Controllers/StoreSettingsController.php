@@ -25,7 +25,7 @@ class StoreSettingsController
 
     public function update(StoreSettingsRequest $request, ExchangeRates $rates): RedirectResponse
     {
-        $this->settings->update($request->safe()->except('logo'), $request->file('logo'));
+        $this->settings->update($request->values(), $request->file('logo'));
 
         $missing = $rates->refresh();
 

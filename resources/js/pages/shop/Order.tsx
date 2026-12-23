@@ -1,17 +1,9 @@
 import { Head } from '@inertiajs/react';
-import { OrderContents, Tracking, type OrderDetails, type OrderStatus } from '@/components/orders';
+import { OrderContents, Tracking, type OrderDetails } from '@/components/orders';
 import AddressText from '@/components/shop/AddressText';
 import ShopLayout, { ShopSection } from '@/layouts/ShopLayout';
 
-const messages: Record<OrderStatus, string> = {
-    unpaid: 'We are waiting for your payment to be confirmed. If you have paid, look here again in a minute.',
-    placed: 'Thank you. We have received your order.',
-    shipped: 'Your order is on its way.',
-    delivered: 'Your order was delivered.',
-    cancelled: 'This order was cancelled.',
-};
-
-export default function Order({ order, reviewUrl }: { order: OrderDetails; reviewUrl: string | null }) {
+export default function Order({ order, message, reviewUrl }: { order: OrderDetails; message: string; reviewUrl: string | null }) {
     return (
         <ShopLayout title={`Order ${order.id}`}>
             <Head>
@@ -20,7 +12,7 @@ export default function Order({ order, reviewUrl }: { order: OrderDetails; revie
             <ShopSection heading={`Order ${order.id}`} level="h1">
                 <div className="max-w-2xl space-y-10">
                     <div className="space-y-2">
-                        <p>{messages[order.status]}</p>
+                        <p>{message}</p>
                         <p className="text-sm">
                             Ordered on {new Date(order.createdAt).toLocaleDateString()}. We send updates to {order.email}.
                         </p>
@@ -28,7 +20,7 @@ export default function Order({ order, reviewUrl }: { order: OrderDetails; revie
                     </div>
                     <OrderContents order={order} reviewUrl={reviewUrl} />
                     <div>
-                        <h2 className="mb-2 font-semibold">Delivery address</h2>
+                        <h2 className="mb-2 font-semibold">Address</h2>
                         <AddressText address={order.address} />
                     </div>
                 </div>

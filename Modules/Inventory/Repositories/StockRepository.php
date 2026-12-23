@@ -20,6 +20,7 @@ class StockRepository
     {
         return ProductVariant::query()
             ->with('product:id,name')
+            ->whereRelation('product', 'is_gift_card', false)
             ->select('product_variants.*')
             ->selectSub($this->totalOnHand(), 'total_on_hand')
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
@@ -74,7 +75,7 @@ class StockRepository
     private function onlyLow(Builder $query): void
     {
         $query->whereNotNull('price')
-            ->whereRelation('product', 'status', ProductStatus::Active)
+            ->whereRelation('product', fn (Builder $product) => $product->where(['status' => ProductStatus::Active, 'is_gift_card' => false]))
             ->where($this->totalOnHand(), '<=', $this->settings->get('low_stock_threshold'));
     }
 

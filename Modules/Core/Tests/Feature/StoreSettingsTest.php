@@ -37,6 +37,10 @@ class StoreSettingsTest extends TestCase
             'currencies' => 'usd, tzs',
             'default_currency' => 'TZS',
             'low_stock_threshold' => 3,
+            // As text, the way forms send them.
+            'minutes_to_pay' => '45',
+            'bag_days' => '30',
+            'gift_card_months' => '',
             'disabled_modules' => ['inventory'],
             ...$overrides,
         ];
@@ -51,6 +55,7 @@ class StoreSettingsTest extends TestCase
         $settings = app(StoreSettings::class);
         $this->assertSame('Another Store', $settings->get('name'));
         $this->assertSame(['USD', 'TZS'], $settings->get('currencies'));
+        $this->assertSame([45, 30, null], [$settings->get('minutes_to_pay'), $settings->get('bag_days'), $settings->get('gift_card_months')]);
         Storage::disk('public')->assertExists($settings->get('logo_path'));
 
         $this->get('/admin/settings')->assertSee('--brand-primary: #112233', false);

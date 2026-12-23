@@ -23,14 +23,15 @@ Two things must run next to the web server, in production too:
 
 - `php artisan queue:work` sends emails
 - `php artisan schedule:work` checks unfinished payments every minute, frees the
-  items of orders nobody paid, deletes bags nobody has touched for 60 days, and
-  updates automatic exchange rates once a day
+  items of orders nobody paid, deletes old bags, updates
+  automatic exchange rates once a day, and retries sales tax reports every hour
   (in production, a cron entry for `php artisan schedule:run` does the same)
 
 Checkout is closed until a Stripe secret key is saved under Payments in the
 admin. Use a test key on your machine and pay with card 4242 4242 4242 4242.
 Production accepts only a live key. The key is encrypted with `APP_KEY`: if that
-changes, enter the Stripe key again.
+changes, enter the Stripe key again. Gift card codes are encrypted with it too:
+they keep working, but cannot be emailed again.
 
 Sales tax is off until it is ticked under Payments. Stripe Tax works it out from
 the delivery address and adds it on the payment page, only for places where the
@@ -61,7 +62,7 @@ records, created and named in the admin. Never check a role name in code.
 - `Storefront`: the public shop, and its home page, menus and information pages
 - `Customers`: shop accounts and saved addresses. They have their own table and
   sign-in, separate from the users of the admin
-- `Sales`: bag, checkout, orders, shipping zones
+- `Sales`: bag, checkout, orders, shipping zones, discounts, gift cards
 - `Payments`: the store's Stripe key and the only class that talks to Stripe
 - `Reviews`: product reviews, checked in the admin before they are shown
 - `Support`: the Help & Feedback page and its tickets
@@ -121,8 +122,18 @@ always ask `ShopCurrency` what something costs, never read `price` directly.
 
 A bag gets one discount: the shopper's code, or an automatic one if that saves
 more. `Discounts` decides, and every rule is set in the admin. An order keeps the
-discount's name and each item's part of it. An order that costs nothing skips
-Stripe.
+discount's name and each item's part of it. An order with nothing left to pay
+skips Stripe.
+
+A gift card is a product with "This is a gift card" ticked. `GiftCards` makes and
+emails the cards once the order is paid, and `GiftCardPayments` spends them. A card
+is a way to pay, not a discount: the order keeps its full total. Sales tax is due on
+that total, so `OrderTaxes` asks Stripe Tax for it and reports it when a card pays.
+Never show or log a card's code; only its email does.
+
+What customers read in emails and on their order page is changed under Messages in
+the admin. The original texts are in `config/messages.php`; add new ones there and
+read them with `Messages::text()`.
 
 Give every `throttle` its own name, as in `throttle:10,1,checkout`. Without one,
 all of a visitor's limited actions count together.

@@ -42,6 +42,7 @@ class ProductService
             'status' => $data->status,
             'sku_prefix' => $data->skuPrefix,
             'specifications' => $data->specifications,
+            'is_gift_card' => $data->isGiftCard,
         ])->save();
 
         $product->collections()->sync($data->collectionIds);
@@ -51,7 +52,7 @@ class ProductService
     private function snapshot(Product $product): array
     {
         return [
-            ...$product->only(['name', 'description', 'status', 'sku_prefix', 'specifications']),
+            ...$product->only(['name', 'description', 'status', 'sku_prefix', 'specifications', 'is_gift_card']),
             'collections' => $product->collections()->orderBy('name')->pluck('name')->all(),
         ];
     }

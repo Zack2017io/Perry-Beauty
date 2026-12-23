@@ -12,20 +12,21 @@ use Modules\Sales\Http\Requests\BagItemRequest;
 use Modules\Sales\Services\Bag;
 use Modules\Sales\Services\BagPresenter;
 use Modules\Sales\Services\Discounts;
+use Modules\Sales\Services\GiftCardPayments;
 use Modules\Sales\Services\OrderPayments;
 
 class BagController
 {
     public function __construct(private readonly Bag $bag) {}
 
-    public function show(Request $request, BagPresenter $presenter, Discounts $discounts, OrderPayments $payments): Response
+    public function show(Request $request, BagPresenter $presenter, Discounts $discounts, GiftCardPayments $giftCards, OrderPayments $payments): Response
     {
         $payments->leave($this->bag->cart());
 
         $lines = $this->bag->lines();
         $discount = $discounts->forBag($lines, $this->bag->cart(), $request->user('customer')?->email);
 
-        return Inertia::render('shop/Bag', ['contents' => $presenter->present($lines, $discount)]);
+        return Inertia::render('shop/Bag', ['contents' => $presenter->present($lines, $discount, $giftCards->forBag($this->bag->cart(), $lines))]);
     }
 
     public function store(BagItemRequest $request, ProductVariant $variant): RedirectResponse

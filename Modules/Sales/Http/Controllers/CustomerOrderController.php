@@ -6,6 +6,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Core\Services\Messages;
 use Modules\Core\Services\Notify;
 use Modules\Sales\Enums\OrderStatus;
 use Modules\Sales\Models\Order;
@@ -25,7 +26,7 @@ class CustomerOrderController
     }
 
     /** Guests have no account, so whoever holds the long random link may see the order. */
-    public function show(string $token, OrderPayments $payments): Response|RedirectResponse
+    public function show(string $token, Messages $messages, OrderPayments $payments): Response|RedirectResponse
     {
         $order = Order::query()->where('token', $token)->firstOrFail();
         // Customers land here straight from the payment page. If Stripe does not answer, the scheduler asks again.
@@ -39,7 +40,8 @@ class CustomerOrderController
 
         return Inertia::render('shop/Order', [
             'order' => $this->presenter->details($order),
-            'reviewUrl' => in_array($order->status, OrderStatus::reviewable(), true) ? "/orders/{$token}/review" : null,
+            'message' => $messages->text($order->hasOnlyGiftCards() && $order->status === OrderStatus::Delivered ? 'order_gift_cards' : "order_{$order->status->value}_page", ['order' => $order->id]),
+            'reviewUrl' => in_array($order->status, OrderStatus::reviewable(), true) && ! $order->hasOnlyGiftCards() ? "/orders/{$token}/review" : null,
         ]);
     }
 }

@@ -31,7 +31,7 @@ export default function OrderShow({ order, exchange, nextStatuses }: Props) {
                     </Card>
                     {order.isPaid && Number(left) > 0 && permissions.includes('sales::orders::refund') && (
                         <Card title="Refund">
-                            <RefundForm key={left} orderId={order.id} left={left} currency={order.currency} />
+                            <RefundForm key={left} orderId={order.id} left={left} currency={order.currency} usedGiftCard={Number(order.gift_card_total) > 0} />
                         </Card>
                     )}
                     <Card title="Deliver to">
@@ -48,7 +48,7 @@ export default function OrderShow({ order, exchange, nextStatuses }: Props) {
 
 const actions: Partial<Record<OrderStatus, string>> = { shipped: 'Mark as shipped', delivered: 'Mark as delivered', cancelled: 'Cancel order' };
 
-function RefundForm({ orderId, left, currency }: { orderId: number; left: string; currency: string }) {
+function RefundForm({ orderId, left, currency, usedGiftCard }: { orderId: number; left: string; currency: string; usedGiftCard: boolean }) {
     return (
         <Form action={`/admin/orders/${orderId}/refund`} method="post" className="space-y-4">
             {({ errors, processing }) => (
@@ -62,7 +62,7 @@ function RefundForm({ orderId, left, currency }: { orderId: number; left: string
                         max={left}
                         defaultValue={left}
                         required
-                        hint="Goes back to the card or account they paid with. The stock does not change."
+                        hint={`Goes back to the card or account they paid with${usedGiftCard ? ', and then to their gift card' : ''}. The stock does not change.`}
                         error={errors.amount ?? errors.refund}
                     />
                     <Button variant="danger" disabled={processing}>

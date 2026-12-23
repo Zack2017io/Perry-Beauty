@@ -17,6 +17,7 @@ export type Product = {
     description: string | null;
     status: ProductStatus;
     sku_prefix: string;
+    is_gift_card: boolean;
     specifications: { name: string; value: string }[];
     collection_ids: number[];
     options: Option[];

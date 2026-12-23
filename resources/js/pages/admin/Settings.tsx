@@ -17,6 +17,9 @@ type Props = {
         automatic_rates: string[];
         rates_updated_at: string | null;
         low_stock_threshold: number;
+        minutes_to_pay: number;
+        bag_days: number;
+        gift_card_months: number | null;
         disabled_modules: string[];
     };
     modules: Record<string, string>;
@@ -63,6 +66,13 @@ export default function Settings({ settings, modules }: Props) {
                         </Card>
                         <Card title="Currencies">
                             <CurrencyFields settings={settings} errors={errors} />
+                        </Card>
+                        <Card title="Orders">
+                            <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
+                                <Field label="Minutes to pay" name="minutes_to_pay" type="number" min={31} max={1400} defaultValue={settings.minutes_to_pay} required hint="Items stay reserved this long while someone pays." error={errors.minutes_to_pay} />
+                                <Field label="Days to keep a bag" name="bag_days" type="number" min={1} max={365} defaultValue={settings.bag_days} required hint="A bag nobody touches is deleted after this." error={errors.bag_days} />
+                                <Field label="Months a gift card works" name="gift_card_months" type="number" min={1} max={1200} defaultValue={settings.gift_card_months ?? ''} hint="Leave empty for no end. US law asks for at least 60, and some states allow no end date. Only for new cards." error={errors.gift_card_months} />
+                            </div>
                         </Card>
                         <Card title="Features">
                             {Object.entries(modules).map(([module, label]) => (

@@ -1,7 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { discountRow, Totals } from '@/components/orders';
-import DiscountCode from '@/components/shop/DiscountCode';
+import BagCodes from '@/components/shop/BagCodes';
 import { shopButtonClass } from '@/components/shop/ShopLink';
 import type { ShopProps } from '@/components/shop/types';
 import { Button, Field } from '@/components/ui';
@@ -22,6 +22,10 @@ export type BagContents = {
     lines: BagLine[];
     subtotal: string;
     discount: { label: string | null; amount: string; freesDelivery: boolean; code: string | null; problem: string | null };
+    giftCard: { lastFour: string; available: string; problem: string | null } | null;
+    /** What the gift cards in this bag cost. Another gift card cannot pay for them. */
+    giftCardsTotal: string;
+    isByEmail: boolean;
     isReady: boolean;
 };
 
@@ -51,10 +55,10 @@ export default function Bag({ contents }: { contents: BagContents }) {
                             <Totals
                                 rows={discount.label ? [['Subtotal', money(subtotal)], ...discountRow(discount.label, discount.amount, money)] : []}
                                 total={money((Number(subtotal) - Number(discount.amount)).toFixed(2))}
-                                totalLabel="Total before delivery"
+                                totalLabel={contents.isByEmail ? 'Total' : 'Total before delivery'}
                             />
-                            <DiscountCode key={discount.code} code={discount.code} problem={discount.problem} />
-                            <p className="text-sm">Delivery is added at checkout.</p>
+                            <BagCodes contents={contents} />
+                            <p className="text-sm">{contents.isByEmail ? 'Gift cards are sent by email.' : 'Delivery is added at checkout.'}</p>
                             {!isReady && <p className="text-sm text-red-800">Change or remove the items marked above to continue.</p>}
                             {!canCheckout && <p className="text-sm font-medium">We are not taking orders online yet.</p>}
                             {canCheckout && isReady && (

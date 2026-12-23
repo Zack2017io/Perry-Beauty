@@ -25,6 +25,9 @@ trait FakesStripe
 
     private int $taxCents = 0;
 
+    /** @var array<string, array<string, mixed>> Requests to Stripe Tax, by path. */
+    private array $taxRequests = [];
+
     private function openCheckout(): void
     {
         Http::preventStrayRequests();
@@ -47,6 +50,7 @@ trait FakesStripe
         return match (true) {
             $request->header('Authorization') !== ['Bearer sk_test_abcdefghijkl'] => Http::response([], 401),
             $path === 'tax/settings' => Http::response(['status' => $this->isTaxReady ? 'active' : 'pending']),
+            str_starts_with($path, 'tax/') => $this->answerAboutTax($path, $request),
             $path === 'customers' => $this->addCustomer($request),
             $path === 'refunds' => $this->refundAtStripe((int) $request['amount']),
             str_starts_with($path, 'payment_intents/') => Http::response(['latest_charge' => ['amount_refunded' => $this->refundedCents]]),
@@ -63,6 +67,15 @@ trait FakesStripe
         $this->customer = $request->data();
 
         return Http::response(['id' => 'cus_1']);
+    }
+
+    private function answerAboutTax(string $path, Request $request)
+    {
+        $this->taxRequests[$path] = $request->data();
+
+        return $path === 'tax/calculations' && ! isset($request['customer_details']['address']['postal_code'])
+            ? Http::response(['error' => ['code' => 'customer_tax_location_invalid']], 400)
+            : Http::response(['id' => "id of {$path}", 'tax_amount_exclusive' => $this->taxCents]);
     }
 
     private function openPage(Request $request)

@@ -11,7 +11,7 @@ use Modules\Catalog\Enums\ProductStatus;
 use Modules\Core\Models\HasSlug;
 use Modules\Core\Support\Like;
 
-#[Fillable(['name', 'description', 'status', 'sku_prefix', 'specifications'])]
+#[Fillable(['name', 'description', 'status', 'sku_prefix', 'specifications', 'is_gift_card'])]
 class Product extends Model
 {
     use HasSlug;
@@ -19,7 +19,7 @@ class Product extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['status' => ProductStatus::class, 'specifications' => 'array'];
+        return ['status' => ProductStatus::class, 'specifications' => 'array', 'is_gift_card' => 'boolean'];
     }
 
     /** @return BelongsToMany<Collection, $this> */

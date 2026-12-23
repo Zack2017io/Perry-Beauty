@@ -25,5 +25,11 @@ return [
     'automatic_rates' => [],
     'rates_updated_at' => null,
     'low_stock_threshold' => 5,
+    // How long items stay reserved for someone who is paying.
+    'minutes_to_pay' => 35,
+    // A bag nobody touches is deleted after this many days.
+    'bag_days' => 60,
+    // New gift cards expire after this many months. Null means never.
+    'gift_card_months' => null,
     'disabled_modules' => [],
 ];

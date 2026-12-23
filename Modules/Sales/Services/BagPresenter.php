@@ -15,9 +15,10 @@ class BagPresenter
 
     /**
      * @param  Collection<int, BagLine>  $lines
-     * @return array{lines: list<array<string, mixed>>, subtotal: string, discount: array<string, mixed>, isReady: bool}
+     * @param  array<string, mixed>|null  $giftCard  From GiftCardPayments::forBag().
+     * @return array{lines: list<array<string, mixed>>, subtotal: string, discount: array<string, mixed>, giftCard: ?array<string, mixed>, giftCardsTotal: string, isByEmail: bool, isReady: bool}
      */
-    public function present(Collection $lines, BagDiscount $discount): array
+    public function present(Collection $lines, BagDiscount $discount, ?array $giftCard): array
     {
         $good = $lines->whereNull('problem');
 
@@ -31,6 +32,9 @@ class BagPresenter
                 'code' => $discount->code,
                 'problem' => $discount->problem,
             ],
+            'giftCard' => $giftCard,
+            'giftCardsTotal' => Money::amount($good->filter->isGiftCard()->sum(fn (BagLine $line): int => $line->totalCents())),
+            'isByEmail' => $lines->isNotEmpty() && $lines->every->isGiftCard(),
             'isReady' => $lines->isNotEmpty() && $good->count() === $lines->count(),
         ];
     }

@@ -9,7 +9,7 @@ use Modules\Core\Services\ModuleSwitches;
 use Modules\Inventory\Repositories\StockRepository;
 
 /**
- * Which variants can be bought. A store that does not track stock can always sell.
+ * Which variants can be bought. A store that does not track stock can always sell, and gift cards never run out.
  */
 class Availability
 {
@@ -22,7 +22,7 @@ class Availability
     public function onlyInStock(Builder $variants): void
     {
         if ($this->isTracked()) {
-            $variants->whereIn('product_variants.id', $this->stock->inStockIds());
+            $variants->where(fn (Builder $query) => $query->whereIn('product_variants.id', $this->stock->inStockIds())->orWhereRelation('product', 'is_gift_card', true));
         }
     }
 
@@ -39,9 +39,14 @@ class Availability
      */
     public function quantities(Collection $variantIds): Collection
     {
-        $totals = $this->isTracked() ? $this->stock->totals($variantIds) : null;
+        if (! $this->isTracked()) {
+            return $variantIds->mapWithKeys(fn (int $id): array => [$id => PHP_INT_MAX]);
+        }
 
-        return $variantIds->mapWithKeys(fn (int $id): array => [$id => $totals ? $totals->get($id, 0) : PHP_INT_MAX]);
+        $giftCards = ProductVariant::query()->whereKey($variantIds)->whereRelation('product', 'is_gift_card', true)->pluck('id');
+        $totals = $this->stock->totals($variantIds);
+
+        return $variantIds->mapWithKeys(fn (int $id): array => [$id => $giftCards->contains($id) ? PHP_INT_MAX : $totals->get($id, 0)]);
     }
 
     /**

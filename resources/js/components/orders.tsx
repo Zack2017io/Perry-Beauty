@@ -24,6 +24,8 @@ export type OrderDetails = OrderSummary & {
     tax_total: string;
     discount_name: string | null;
     discount_total: string;
+    gift_card_total: string;
+    giftCardLastFour: string | null;
     isPaid: boolean;
     address: { [Part in keyof Address]: string | null } & { countryName: string };
     items: { id: number; product_name: string; variant_title: string; sku: string; price: string; quantity: number; total: string }[];
@@ -65,6 +67,11 @@ export function OrderContents({ order, reviewUrl }: { order: OrderDetails; revie
                 ]}
                 total={money(order.total)}
             />
+            {Number(order.gift_card_total) > 0 && (
+                <p className="mt-2 text-right text-sm">
+                    Paid with gift card ending in {order.giftCardLastFour}: {money(order.gift_card_total)}
+                </p>
+            )}
             {Number(order.refunded_total) > 0 && <p className="mt-2 text-right text-sm">Refunded: {money(order.refunded_total)}</p>}
         </div>
     );

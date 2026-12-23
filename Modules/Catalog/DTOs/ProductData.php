@@ -17,5 +17,6 @@ final readonly class ProductData
         public string $skuPrefix,
         public array $specifications,
         public array $collectionIds,
+        public bool $isGiftCard = false,
     ) {}
 }

@@ -12,6 +12,7 @@ use Modules\Payments\DTOs\Payment;
 use Modules\Sales\Enums\OrderStatus;
 use Modules\Sales\Models\Cart;
 use Modules\Sales\Models\CartItem;
+use Modules\Sales\Models\GiftCard;
 use Modules\Sales\Models\Order;
 use Modules\Sales\Models\OrderItem;
 use Modules\Sales\Notifications\OrderUpdate;
@@ -19,7 +20,10 @@ use Modules\Sales\Notifications\OrderUpdate;
 class OrderService
 {
     public function __construct(
+        private readonly GiftCardPayments $giftCardPayments,
+        private readonly GiftCards $giftCards,
         private readonly OrderRefunds $refunds,
+        private readonly OrderTaxes $taxes,
         private readonly StockService $stock,
     ) {}
 
@@ -32,19 +36,23 @@ class OrderService
             }
 
             $order->update([
-                'status' => OrderStatus::Placed,
+                'status' => $order->hasOnlyGiftCards() ? OrderStatus::Delivered : OrderStatus::Placed,
                 'payment_id' => $payment->id,
-                'tax_total' => Money::amount($payment->taxCents),
+                'tax_total' => Money::amount(Money::cents((string) $order->tax_total) + $payment->taxCents),
                 'total' => Money::amount(Money::cents($order->total) + $payment->taxCents),
             ]);
-            Cart::query()->whereKey($order->cart_id)->update(['discount_code' => null]);
+            Cart::query()->whereKey($order->cart_id)->update(['discount_code' => null, 'gift_card_id' => null]);
             CartItem::query()->where('cart_id', $order->cart_id)->whereIn('product_variant_id', $order->items->pluck('product_variant_id'))->delete();
+            $this->giftCards->issueFor($order);
 
             return true;
         });
 
         if ($isConfirmed) {
+            // If Stripe does not answer, the scheduler tries again.
+            rescue(fn () => $this->taxes->record($order));
             Notification::route('mail', $order->email)->notify(new OrderUpdate($order));
+            $this->giftCards->send(GiftCard::query()->where('order_id', $order->id)->get());
         }
     }
 
@@ -54,6 +62,7 @@ class OrderService
         DB::transaction(function () use ($order): void {
             if ($this->lockUnpaid($order)) {
                 $this->returnStock($order, 'not paid');
+                $this->giftCardPayments->giveBack($order);
                 $order->delete();
             }
         });
@@ -80,7 +89,7 @@ class OrderService
             AuditEvent::record('order.updated', $order, ['before' => ['status' => $before], 'after' => ['status' => $status, ...$tracking]]);
 
             // Last, because a refund cannot be undone if something above fails.
-            if ($status === OrderStatus::Cancelled && $order->payment_id) {
+            if ($status === OrderStatus::Cancelled && $order->isPaid()) {
                 $this->refunds->refund($order);
             }
         });

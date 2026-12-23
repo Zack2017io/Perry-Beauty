@@ -2,14 +2,12 @@
 
 namespace Modules\Sales\Services;
 
-use Modules\Core\Support\Money;
 use Modules\Payments\DTOs\PaymentRequest;
 use Modules\Payments\Enums\PaymentState;
 use Modules\Payments\Services\StripeGateway;
 use Modules\Sales\Enums\OrderStatus;
 use Modules\Sales\Models\Cart;
 use Modules\Sales\Models\Order;
-use Modules\Sales\Models\OrderItem;
 
 /**
  * Takes an order from unpaid to paid, or removes it. What happened is always asked from Stripe,
@@ -21,6 +19,7 @@ class OrderPayments
     private const MINUTES_TO_START = 5;
 
     public function __construct(
+        private readonly OrderLines $lines,
         private readonly OrderService $orders,
         private readonly StripeGateway $stripe,
     ) {}
@@ -32,11 +31,14 @@ class OrderPayments
             reference: $order->token,
             email: $order->email,
             currency: $order->currency,
-            lines: $this->lines($order),
+            lines: $order->gift_card_id
+                ? [['name' => "Order {$order->id}, after gift card", 'cents' => $order->dueCents(), 'quantity' => 1]]
+                : $this->lines->for($order),
             address: $order->address,
             doneUrl: route('shop.order', $order->token),
             backUrl: route('shop.checkout'),
             metadata: ['order' => $order->id, 'base_currency' => $order->base_currency, 'exchange_rate' => $order->exchange_rate],
+            hasTax: $order->tax_calculation_id !== null,
         ));
 
         $order->update(['payment_session_id' => $page['id']]);
@@ -93,30 +95,5 @@ class OrderPayments
         }
 
         $this->sync($order);
-    }
-
-    /**
-     * A discounted item is sent as one line, because its new price may not divide evenly by the quantity.
-     *
-     * @return array{name: string, cents: int, quantity: int}
-     */
-    private function line(OrderItem $item): array
-    {
-        $name = "{$item->product_name}, {$item->variant_title}";
-        $discount = Money::cents($item->discount);
-
-        return $discount > 0
-            ? ['name' => "{$item->quantity} × {$name} (after discount)", 'cents' => Money::cents($item->total) - $discount, 'quantity' => 1]
-            : ['name' => $name, 'cents' => Money::cents($item->price), 'quantity' => $item->quantity];
-    }
-
-    /** @return list<array{name: string, cents: int, quantity: int, isDelivery?: bool}> */
-    private function lines(Order $order): array
-    {
-        $lines = $order->items->map($this->line(...))->all();
-
-        $shipping = Money::cents($order->shipping_price);
-
-        return $shipping > 0 ? [...$lines, ['name' => "Delivery: {$order->shipping_name}", 'cents' => $shipping, 'quantity' => 1, 'isDelivery' => true]] : $lines;
     }
 }

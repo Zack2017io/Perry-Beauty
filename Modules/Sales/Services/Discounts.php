@@ -91,10 +91,12 @@ class Discounts
 
     /**
      * @param  Collection<int, BagLine>  $lines
-     * @return Collection<int, BagLine> The items it applies to.
+     * @return Collection<int, BagLine> The items it applies to. Never gift cards, or a code would buy money for less.
      */
     private function linesFor(Discount $discount, Collection $lines): Collection
     {
+        $lines = $lines->reject(fn (BagLine $line): bool => $line->isGiftCard());
+
         if (! $discount->product_ids && ! $discount->collection_ids) {
             return $lines;
         }

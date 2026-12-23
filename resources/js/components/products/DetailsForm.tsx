@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { CheckboxList, FormActions } from '@/components/forms';
-import { Button, Field, Select, TextArea } from '@/components/ui';
+import { Button, Checkbox, Field, Select, TextArea } from '@/components/ui';
 import { saveRecord } from '@/lib/forms';
 import { removeAt, replaceAt } from '@/lib/lists';
 import { statusLabels, type CollectionChoice, type Product, type ProductStatus } from './types';
@@ -14,6 +14,7 @@ export default function DetailsForm({ product, collections }: { product: Product
         description: product?.description ?? '',
         status: product?.status ?? ('draft' as ProductStatus),
         sku_prefix: product?.sku_prefix ?? '',
+        is_gift_card: product?.is_gift_card ?? false,
         specifications: product?.specifications ?? [],
         collection_ids: product?.collection_ids ?? [],
     });
@@ -37,6 +38,10 @@ export default function DetailsForm({ product, collections }: { product: Product
                 hint="Starts the SKU of every new variant. PB-BS gives PB-BS-28-1B."
                 error={errors.sku_prefix}
             />
+            <div>
+                <Checkbox label="This is a gift card" checked={data.is_gift_card} onChange={(e) => setData('is_gift_card', e.target.checked)} />
+                <p className="text-sm">Buyers get a code by email, worth the price in your own currency. Add an option such as "Amount" to sell several values. It needs no stock or delivery.</p>
+            </div>
             {product && (
                 <Select
                     label="Status"

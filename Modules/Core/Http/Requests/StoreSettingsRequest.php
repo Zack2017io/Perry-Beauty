@@ -58,9 +58,21 @@ class StoreSettingsRequest extends FormRequest
             'automatic_rates' => ['array'],
             'automatic_rates.*' => ['bail', 'string', 'distinct', fn (string $attribute, string $code, Closure $fail) => $this->needsCents($code, $fail)],
             'low_stock_threshold' => ['required', 'integer', 'min:0', 'max:100000'],
+            // Stripe keeps a payment page open for 30 minutes at least and 24 hours at most.
+            'minutes_to_pay' => ['required', 'integer', 'min:31', 'max:1400'],
+            'bag_days' => ['required', 'integer', 'min:1', 'max:365'],
+            'gift_card_months' => ['nullable', 'integer', 'min:1', 'max:1200'],
             'disabled_modules' => ['present', 'array'],
             'disabled_modules.*' => ['string', 'distinct', Rule::in(array_keys(config('modules')))],
         ];
+    }
+
+    /** @return array<string, mixed> What to save. Forms send numbers as text. */
+    public function values(): array
+    {
+        $numbers = $this->safe()->only(['low_stock_threshold', 'minutes_to_pay', 'bag_days', 'gift_card_months']);
+
+        return [...$this->safe()->except('logo'), ...array_map(fn (int|string|null $number): ?int => $number === null ? null : (int) $number, $numbers)];
     }
 
     private function needsCents(string $code, Closure $fail): void

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Modules\Core\Models\AuditEvent;
 use Modules\Core\Services\CustomerMedia;
+use Modules\Core\Services\Messages;
 use Modules\Core\Services\StoreSettings;
 use Modules\Support\Enums\TicketStatus;
 use Modules\Support\Models\Ticket;
@@ -18,6 +19,7 @@ class TicketService
 {
     public function __construct(
         private readonly CustomerMedia $media,
+        private readonly Messages $messages,
         private readonly StoreSettings $settings,
     ) {}
 
@@ -35,7 +37,7 @@ class TicketService
             return $ticket;
         });
 
-        $this->tellCustomer($ticket, 'We have received your message and will answer as soon as we can.');
+        $this->tellCustomer($ticket, $this->messages->text('ticket_received_email'));
         $this->tellStore($ticket, 'A customer sent a new help request.');
 
         return $ticket;
@@ -59,7 +61,7 @@ class TicketService
             $ticket->update(['status' => TicketStatus::InProgress, 'assigned_to' => $ticket->assigned_to ?? $user->id]);
         });
 
-        $this->tellCustomer($ticket, 'We have answered your help request.');
+        $this->tellCustomer($ticket, $this->messages->text('ticket_answered_email'));
     }
 
     public function update(Ticket $ticket, TicketStatus $status, ?int $assigneeId): void
