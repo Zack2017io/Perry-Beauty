@@ -80,4 +80,18 @@ class PaymentSettingsTest extends TestCase
         $this->get('/admin/payments')->assertForbidden();
         $this->put('/admin/payments', ['is_on' => true])->assertForbidden();
     }
+
+    public function test_sales_tax_can_be_collected_only_once_stripe_tax_is_ready(): void
+    {
+        $this->openCheckout();
+        $this->signIn($this->userWith(PaymentPermission::ManagePayments));
+
+        $this->isTaxReady = false;
+        $this->put('/admin/payments', ['is_on' => true, 'collects_tax' => true])->assertSessionHasErrors('collects_tax');
+        $this->assertFalse(app(PaymentSettings::class)->collectsTax());
+
+        $this->isTaxReady = true;
+        $this->put('/admin/payments', ['is_on' => true, 'collects_tax' => true])->assertSessionHasNoErrors();
+        $this->get('/admin/payments')->assertInertia(fn ($page) => $page->where('collectsTax', true));
+    }
 }

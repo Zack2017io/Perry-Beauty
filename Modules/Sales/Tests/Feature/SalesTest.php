@@ -483,4 +483,35 @@ class SalesTest extends TestCase
 
         $this->post('/checkout', $this->checkout('27.49'))->assertRedirect('https://checkout.stripe.com/cs_1');
     }
+
+    public function test_sales_tax_is_added_by_stripe_and_kept_on_the_order(): void
+    {
+        app(PaymentSettings::class)->save(true, null, collectsTax: true);
+        $this->zone();
+        $this->add(1);
+        $this->get('/checkout')->assertInertia(fn ($page) => $page->where('collectsTax', true));
+
+        // Without a postal code Stripe cannot tell the tax, and the items are free again.
+        $this->post('/checkout', $this->checkout('27.49'))->assertSessionHasErrors('address.postal_code');
+        $this->assertSame([0, 8], [Order::query()->count(), $this->onHand()]);
+
+        $address = ['name' => 'Ada', 'line1' => '1 M St NW', 'city' => 'Washington', 'region' => 'DC', 'postal_code' => '20001', 'country' => 'US'];
+        $this->post('/checkout', $this->checkout('27.49', ['address' => $address]))->assertSessionHasNoErrors();
+        $this->assertSame('20001', $this->customer['shipping']['address']['postal_code']);
+        $request = end($this->sessions)['request'];
+        $this->assertSame(['cus_1', 'true', false], [$request['customer'], $request['automatic_tax']['enabled'], isset($request['customer_email'])]);
+        $this->assertSame('txcd_92010001', $request['line_items'][1]['price_data']['product_data']['tax_code']);
+
+        $this->taxCents = 165;
+        $this->payAtStripe();
+        $order = Order::query()->sole();
+        $this->get("/orders/{$order->token}")->assertInertia(fn ($page) => $page->where('order.tax_total', '1.65')->where('order.total', '29.14'));
+        // Asking Stripe again adds nothing.
+        $this->get("/orders/{$order->token}")->assertInertia(fn ($page) => $page->where('order.total', '29.14'));
+
+        // Cancelling sends the tax back too.
+        $this->actingAs($this->userWith(SalesPermission::ManageOrders));
+        $this->put("/admin/orders/{$order->id}", ['status' => 'cancelled'])->assertSessionHasNoErrors();
+        $this->assertSame([2914, '29.14'], [$this->refundedCents, $order->refresh()->refunded_total]);
+    }
 }

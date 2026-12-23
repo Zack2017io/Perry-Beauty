@@ -54,7 +54,7 @@ class OrderPayments
         $payment = $this->stripe->find($order->payment_session_id);
 
         match (true) {
-            $payment->state === PaymentState::Paid => $this->orders->confirmPaid($order, $payment->id),
+            $payment->state === PaymentState::Paid => $this->orders->confirmPaid($order, $payment),
             $payment->state === PaymentState::Failed,
             $payment->state === PaymentState::Unknown && $order->created_at->isBefore(now()->subDay()) => $this->orders->discardUnpaid($order),
             default => null,
@@ -95,7 +95,7 @@ class OrderPayments
         $this->sync($order);
     }
 
-    /** @return list<array{name: string, cents: int, quantity: int}> */
+    /** @return list<array{name: string, cents: int, quantity: int, isDelivery?: bool}> */
     private function lines(Order $order): array
     {
         $lines = $order->items->map(fn (OrderItem $item): array => [
@@ -106,6 +106,6 @@ class OrderPayments
 
         $shipping = Money::cents($order->shipping_price);
 
-        return $shipping > 0 ? [...$lines, ['name' => "Delivery: {$order->shipping_name}", 'cents' => $shipping, 'quantity' => 1]] : $lines;
+        return $shipping > 0 ? [...$lines, ['name' => "Delivery: {$order->shipping_name}", 'cents' => $shipping, 'quantity' => 1, 'isDelivery' => true]] : $lines;
     }
 }

@@ -29,6 +29,12 @@ class PaymentSettings
         return $this->values()['is_on'];
     }
 
+    /** Whether Stripe Tax adds sales tax on the payment page. */
+    public function collectsTax(): bool
+    {
+        return $this->values()['collects_tax'];
+    }
+
     /** Why payments cannot be taken, or null when they can. */
     public function problem(): ?string
     {
@@ -58,27 +64,28 @@ class PaymentSettings
         return $key ? substr($key, 0, 8).'…'.substr($key, -4) : null;
     }
 
-    public function save(bool $isOn, ?string $newKey): void
+    public function save(bool $isOn, ?string $newKey, bool $collectsTax = false): void
     {
-        DB::transaction(function () use ($isOn, $newKey): void {
-            $before = ['is_on' => $this->isOn(), 'key' => $this->keyHint()];
+        DB::transaction(function () use ($isOn, $newKey, $collectsTax): void {
+            $before = ['is_on' => $this->isOn(), 'collects_tax' => $this->collectsTax(), 'key' => $this->keyHint()];
 
             Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => [
                 'is_on' => $isOn,
+                'collects_tax' => $collectsTax,
                 'secret_key' => $newKey ? Crypt::encryptString($newKey) : $this->values()['secret_key'],
             ]]);
 
             AuditEvent::record('payments.updated', changes: [
                 'before' => $before,
-                'after' => ['is_on' => $isOn, 'key' => $this->keyHint()],
+                'after' => ['is_on' => $isOn, 'collects_tax' => $collectsTax, 'key' => $this->keyHint()],
             ]);
         });
     }
 
-    /** @return array{is_on: bool, secret_key: ?string} */
+    /** @return array{is_on: bool, collects_tax: bool, secret_key: ?string} */
     private function values(): array
     {
-        return Setting::query()->find(self::KEY)->value ?? ['is_on' => false, 'secret_key' => null];
+        return ['is_on' => false, 'collects_tax' => false, 'secret_key' => null, ...Setting::query()->find(self::KEY)->value ?? []];
     }
 
     private function isLive(string $key): bool

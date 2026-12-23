@@ -21,6 +21,7 @@ export type OrderDetails = OrderSummary & {
     tracking_number: string | null;
     tracking_url: string | null;
     refunded_total: string;
+    tax_total: string;
     isPaid: boolean;
     address: { [Part in keyof Address]: string | null } & { countryName: string };
     items: { id: number; product_name: string; variant_title: string; sku: string; price: string; quantity: number; total: string }[];
@@ -57,6 +58,7 @@ export function OrderContents({ order, reviewUrl }: { order: OrderDetails; revie
                 rows={[
                     ['Subtotal', money(order.subtotal)],
                     [order.shipping_name, money(order.shipping_price)],
+                    ...(Number(order.tax_total) > 0 ? [['Tax', money(order.tax_total)] as [string, string]] : []),
                 ]}
                 total={money(order.total)}
             />
@@ -65,7 +67,7 @@ export function OrderContents({ order, reviewUrl }: { order: OrderDetails; revie
     );
 }
 
-export function Totals({ rows, total }: { rows: [string, ReactNode][]; total: string }) {
+export function Totals({ rows, total, totalLabel = 'Total' }: { rows: [string, ReactNode][]; total: string; totalLabel?: string }) {
     return (
         <dl className="mt-4 space-y-2 text-sm">
             {rows.map(([label, amount]) => (
@@ -75,7 +77,7 @@ export function Totals({ rows, total }: { rows: [string, ReactNode][]; total: st
                 </div>
             ))}
             <div className="flex justify-between gap-6 border-t border-primary/30 pt-3 text-base font-semibold">
-                <dt>Total</dt>
+                <dt>{totalLabel}</dt>
                 <dd>{total}</dd>
             </div>
         </dl>

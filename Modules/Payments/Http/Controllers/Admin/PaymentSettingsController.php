@@ -18,6 +18,7 @@ class PaymentSettingsController
         return Inertia::render('admin/Payments', [
             'isOn' => $this->settings->isOn(),
             'isOpen' => $this->settings->isOpen(),
+            'collectsTax' => $this->settings->collectsTax(),
             'problem' => $this->settings->problem(),
             'keyHint' => $this->settings->keyHint(),
         ]);
@@ -25,7 +26,7 @@ class PaymentSettingsController
 
     public function update(PaymentSettingsRequest $request): RedirectResponse
     {
-        $this->settings->save($request->boolean('is_on'), $request->validated('secret_key'));
+        $this->settings->save($request->boolean('is_on'), $request->validated('secret_key'), $request->boolean('collects_tax'));
         Notify::success('Payment settings saved.');
 
         return to_route('admin.payments.edit');

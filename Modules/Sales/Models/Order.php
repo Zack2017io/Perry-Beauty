@@ -13,7 +13,7 @@ use Modules\Sales\Enums\OrderStatus;
 #[Fillable([
     'token', 'customer_id', 'status', 'email', 'address', 'currency', 'subtotal',
     'shipping_name', 'shipping_price', 'total', 'tracking_number', 'tracking_url',
-    'cart_id', 'payment_session_id', 'payment_id', 'refunded_total',
+    'cart_id', 'payment_session_id', 'payment_id', 'refunded_total', 'tax_total',
     'base_currency', 'exchange_rate',
 ])]
 class Order extends Model
@@ -28,6 +28,7 @@ class Order extends Model
             'shipping_price' => 'decimal:2',
             'total' => 'decimal:2',
             'refunded_total' => 'decimal:2',
+            'tax_total' => 'decimal:2',
             'exchange_rate' => 'decimal:10',
         ];
     }

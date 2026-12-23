@@ -6,7 +6,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\AuditEvent;
+use Modules\Core\Support\Money;
 use Modules\Inventory\Services\StockService;
+use Modules\Payments\DTOs\Payment;
 use Modules\Sales\Enums\OrderStatus;
 use Modules\Sales\Models\CartItem;
 use Modules\Sales\Models\Order;
@@ -21,14 +23,19 @@ class OrderService
     ) {}
 
     /** Several requests can learn of the same payment. Only the first one counts. */
-    public function confirmPaid(Order $order, string $paymentId): void
+    public function confirmPaid(Order $order, Payment $payment): void
     {
-        $isConfirmed = DB::transaction(function () use ($order, $paymentId): bool {
+        $isConfirmed = DB::transaction(function () use ($order, $payment): bool {
             if (! $this->lockUnpaid($order)) {
                 return false;
             }
 
-            $order->update(['status' => OrderStatus::Placed, 'payment_id' => $paymentId]);
+            $order->update([
+                'status' => OrderStatus::Placed,
+                'payment_id' => $payment->id,
+                'tax_total' => Money::amount($payment->taxCents),
+                'total' => Money::amount(Money::cents($order->total) + $payment->taxCents),
+            ]);
             CartItem::query()->where('cart_id', $order->cart_id)->whereIn('product_variant_id', $order->items->pluck('product_variant_id'))->delete();
 
             return true;

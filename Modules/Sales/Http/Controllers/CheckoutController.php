@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Support\Money;
+use Modules\Payments\Services\PaymentSettings;
 use Modules\Sales\Enums\OrderStatus;
 use Modules\Sales\Http\Requests\CheckoutRequest;
 use Modules\Sales\Services\Bag;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class CheckoutController
 {
-    public function show(Request $request, Bag $bag, BagPresenter $presenter, OrderPayments $payments, ShippingService $shipping): Response|RedirectResponse
+    public function show(Request $request, Bag $bag, BagPresenter $presenter, OrderPayments $payments, PaymentSettings $settings, ShippingService $shipping): Response|RedirectResponse
     {
         $left = $payments->leave($bag->cart());
 
@@ -36,6 +37,7 @@ class CheckoutController
             'contents' => $contents,
             'destinations' => $shipping->destinations(Money::cents($contents['subtotal'])),
             'addresses' => $request->user('customer')?->addresses ?? [],
+            'collectsTax' => $settings->collectsTax(),
             'left' => $left?->only(['email', 'address']),
         ]);
     }

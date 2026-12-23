@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Support\Money;
 use Modules\Inventory\Services\StockService;
+use Modules\Payments\Exceptions\UnknownTaxLocation;
 use Modules\Sales\DTOs\BagLine;
 use Modules\Sales\DTOs\CheckoutData;
 use Modules\Sales\Enums\OrderStatus;
@@ -42,6 +43,10 @@ class CheckoutService
 
         try {
             return $this->payments->start($order);
+        } catch (UnknownTaxLocation) {
+            $this->orders->discardUnpaid($order);
+
+            throw ValidationException::withMessages(['address.postal_code' => 'We could not work out the sales tax for this address. Please check the ZIP or postal code.']);
         } catch (Throwable $error) {
             report($error);
             $this->orders->discardUnpaid($order);

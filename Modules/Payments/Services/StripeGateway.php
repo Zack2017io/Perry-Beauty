@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Modules\Payments\DTOs\Payment;
 use Modules\Payments\DTOs\PaymentRequest;
 use Modules\Payments\Enums\PaymentState;
+use Modules\Payments\Exceptions\UnknownTaxLocation;
 use RuntimeException;
 
 /**
@@ -23,6 +24,9 @@ class StripeGateway
     /** Stripe's shortest is 30, and items stay reserved this long. */
     private const MINUTES_TO_PAY = 35;
 
+    /** Stripe's code for delivery. Products use the default code of the store's Stripe account. */
+    private const DELIVERY_TAX_CODE = 'txcd_92010001';
+
     public function __construct(private readonly PaymentSettings $settings) {}
 
     /** Whether Stripe lets this key do what a store needs first: open payment pages. */
@@ -31,19 +35,28 @@ class StripeGateway
         return $this->client($key)->get('checkout/sessions', ['limit' => 1])->successful();
     }
 
+    /** Whether the store has finished setting up Stripe Tax. */
+    public function isTaxReady(string $key): bool
+    {
+        return $this->client($key)->get('tax/settings')->throw()['status'] === 'active';
+    }
+
     /** @return array{id: string, url: string} The payment page to send the customer to. */
     public function start(PaymentRequest $payment): array
     {
+        $collectsTax = $this->settings->collectsTax();
+
         $session = $this->client()->withHeader('Idempotency-Key', "start-{$payment->reference}")->post('checkout/sessions', [
             'mode' => 'payment',
             'client_reference_id' => $payment->reference,
-            'customer_email' => $payment->email,
+            ...$collectsTax ? ['customer' => $this->createCustomer($payment), 'automatic_tax' => ['enabled' => 'true']] : ['customer_email' => $payment->email],
             'line_items' => array_map(fn (array $line): array => [
                 'quantity' => $line['quantity'],
                 'price_data' => [
                     'currency' => strtolower($payment->currency),
                     'unit_amount' => $line['cents'],
-                    'product_data' => ['name' => $line['name']],
+                    'tax_behavior' => 'exclusive',
+                    'product_data' => ['name' => $line['name'], ...($line['isDelivery'] ?? false) ? ['tax_code' => self::DELIVERY_TAX_CODE] : []],
                 ],
             ], $payment->lines),
             'payment_intent_data' => ['shipping' => $this->shipping($payment->address), 'metadata' => $payment->metadata],
@@ -52,7 +65,13 @@ class StripeGateway
             'success_url' => $payment->doneUrl,
             'cancel_url' => $payment->backUrl,
             'expires_at' => now()->addMinutes(self::MINUTES_TO_PAY)->getTimestamp(),
-        ])->throw();
+        ]);
+
+        if ($session->json('error.code') === 'customer_tax_location_invalid') {
+            throw new UnknownTaxLocation;
+        }
+
+        $session->throw();
 
         return ['id' => $session['id'], 'url' => $session['url']];
     }
@@ -63,7 +82,7 @@ class StripeGateway
 
         return $response->notFound()
             ? new Payment(PaymentState::Unknown)
-            : new Payment($this->state($response->throw()), $response['payment_intent']['id'] ?? null);
+            : new Payment($this->state($response->throw()), $response['payment_intent']['id'] ?? null, $response['total_details']['amount_tax'] ?? 0);
     }
 
     /** Closes the payment page. Stripe refuses if it was paid just now, so call find() afterwards. */
@@ -86,6 +105,13 @@ class StripeGateway
         if (in_array($refund['status'], ['failed', 'canceled'], true)) {
             throw new RuntimeException("Stripe refund {$refund['id']} is {$refund['status']}.");
         }
+    }
+
+    /** Stripe works tax out from the address of a customer it knows. */
+    private function createCustomer(PaymentRequest $payment): string
+    {
+        return $this->client()->withHeader('Idempotency-Key', "customer-{$payment->reference}")
+            ->post('customers', ['email' => $payment->email, 'shipping' => $this->shipping($payment->address)])->throw()['id'];
     }
 
     private function state(Response $session): PaymentState

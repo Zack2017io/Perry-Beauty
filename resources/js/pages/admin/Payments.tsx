@@ -1,10 +1,10 @@
 import { Form } from '@inertiajs/react';
-import { Button, Card, Checkbox, Field } from '@/components/ui';
+import { Button, Card, Checkbox, Field, FormError } from '@/components/ui';
 import AdminLayout from '@/layouts/AdminLayout';
 
-type Props = { isOn: boolean; isOpen: boolean; problem: string | null; keyHint: string | null };
+type Props = { isOn: boolean; isOpen: boolean; collectsTax: boolean; problem: string | null; keyHint: string | null };
 
-export default function Payments({ isOn, isOpen, problem, keyHint }: Props) {
+export default function Payments({ isOn, isOpen, collectsTax, problem, keyHint }: Props) {
     return (
         <AdminLayout title="Payments">
             <div className="space-y-6">
@@ -13,7 +13,7 @@ export default function Payments({ isOn, isOpen, problem, keyHint }: Props) {
                     {keyHint?.includes('_test_') && <p className="mt-2 text-sm font-medium">You are using a test key. No real money moves.</p>}
                 </Card>
                 <Card title="Stripe">
-                    <Form action="/admin/payments" method="put" options={{ preserveScroll: true }} resetOnSuccess={['secret_key']} transform={(data) => ({ ...data, is_on: data.is_on === '1' })} className="max-w-md space-y-5">
+                    <Form action="/admin/payments" method="put" options={{ preserveScroll: true }} resetOnSuccess={['secret_key']} transform={(data) => ({ ...data, is_on: data.is_on === '1', collects_tax: data.collects_tax === '1' })} className="max-w-md space-y-5">
                         {({ errors, processing }) => (
                             <>
                                 <Field
@@ -25,6 +25,11 @@ export default function Payments({ isOn, isOpen, problem, keyHint }: Props) {
                                     error={errors.secret_key}
                                 />
                                 <Checkbox label="Take orders and payments" name="is_on" value="1" defaultChecked={isOn} />
+                                <div>
+                                    <Checkbox label="Collect sales tax with Stripe Tax" name="collects_tax" value="1" defaultChecked={collectsTax} />
+                                    <p className="text-sm">Added on the payment page, worked out for each address. Stripe charges a fee for this.</p>
+                                    <FormError>{errors.collects_tax}</FormError>
+                                </div>
                                 <Button disabled={processing}>Save</Button>
                             </>
                         )}
@@ -34,6 +39,7 @@ export default function Payments({ isOn, isOpen, problem, keyHint }: Props) {
                     <ul className="list-disc space-y-2 pl-5 text-sm">
                         <li>Bank account, and how often money is paid out to it</li>
                         <li>Ways to pay, such as cards, Apple Pay, Google Pay, Klarna and Afterpay</li>
+                        <li>Sales tax: your address, the type of product you sell, and each state you are registered in. Stripe adds no tax anywhere else.</li>
                         <li>Logo and colours of the payment page</li>
                         <li>Receipts by email</li>
                     </ul>

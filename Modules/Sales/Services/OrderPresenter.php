@@ -21,7 +21,7 @@ class OrderPresenter
     {
         return [
             ...$this->summary($order),
-            ...$order->only(['subtotal', 'shipping_name', 'shipping_price', 'tracking_number', 'tracking_url', 'refunded_total']),
+            ...$order->only(['subtotal', 'shipping_name', 'shipping_price', 'tracking_number', 'tracking_url', 'refunded_total', 'tax_total']),
             'isPaid' => $order->payment_id !== null,
             'address' => [...$order->address, 'countryName' => Country::name($order->address['country'])],
             'items' => $order->items->map->only(['id', 'product_name', 'variant_title', 'sku', 'price', 'quantity', 'total'])->all(),

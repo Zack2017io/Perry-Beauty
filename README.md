@@ -32,6 +32,10 @@ admin. Use a test key on your machine and pay with card 4242 4242 4242 4242.
 Production accepts only a live key. The key is encrypted with `APP_KEY`: if that
 changes, enter the Stripe key again.
 
+Sales tax is off until it is ticked under Payments. Stripe Tax works it out from
+the delivery address and adds it on the payment page, only for places where the
+store is registered in its Stripe account. The order gets the tax once it is paid.
+
 `composer dev` raises PHP's upload limits with `config/php/uploads.ini`. Set the
 same limits in production, or product photos over 2 MB and customers' videos will
 be refused.

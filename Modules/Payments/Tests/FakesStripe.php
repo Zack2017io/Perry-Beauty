@@ -14,9 +14,16 @@ trait FakesStripe
     /** @var array<string, array<string, mixed>> */
     private array $sessions = [];
 
+    /** @var array<string, mixed> */
+    private array $customer = [];
+
     private int $refundedCents = 0;
 
     private bool $isStripeDown = false;
+
+    private bool $isTaxReady = true;
+
+    private int $taxCents = 0;
 
     private function openCheckout(): void
     {
@@ -29,7 +36,7 @@ trait FakesStripe
     private function payAtStripe(string $status = 'complete', string $paymentStatus = 'paid', string $paymentState = 'succeeded'): void
     {
         $id = array_key_last($this->sessions);
-        $this->sessions[$id] = [...$this->sessions[$id], 'status' => $status, 'payment_status' => $paymentStatus, 'payment_intent' => ['id' => 'pi_1', 'status' => $paymentState]];
+        $this->sessions[$id] = [...$this->sessions[$id], 'status' => $status, 'payment_status' => $paymentStatus, 'payment_intent' => ['id' => 'pi_1', 'status' => $paymentState], 'total_details' => ['amount_tax' => $this->taxCents]];
     }
 
     private function answer(Request $request)
@@ -39,6 +46,8 @@ trait FakesStripe
 
         return match (true) {
             $request->header('Authorization') !== ['Bearer sk_test_abcdefghijkl'] => Http::response([], 401),
+            $path === 'tax/settings' => Http::response(['status' => $this->isTaxReady ? 'active' : 'pending']),
+            $path === 'customers' => $this->addCustomer($request),
             $path === 'refunds' => $this->refundAtStripe((int) $request['amount']),
             str_starts_with($path, 'payment_intents/') => Http::response(['latest_charge' => ['amount_refunded' => $this->refundedCents]]),
             $path === 'checkout/sessions' && $request->method() === 'GET' => Http::response(['data' => []]),
@@ -49,8 +58,20 @@ trait FakesStripe
         };
     }
 
+    private function addCustomer(Request $request)
+    {
+        $this->customer = $request->data();
+
+        return Http::response(['id' => 'cus_1']);
+    }
+
     private function openPage(Request $request)
     {
+        // Stripe needs at least a postal code to work out tax.
+        if (isset($request['automatic_tax']) && ! isset($this->customer['shipping']['address']['postal_code'])) {
+            return Http::response(['error' => ['code' => 'customer_tax_location_invalid']], 400);
+        }
+
         $id = 'cs_'.(count($this->sessions) + 1);
         $this->sessions[$id] = ['id' => $id, 'url' => "https://checkout.stripe.com/{$id}", 'status' => 'open', 'payment_status' => 'unpaid', 'payment_intent' => null, 'request' => $request->data()];
 
