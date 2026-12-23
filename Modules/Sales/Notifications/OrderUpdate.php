@@ -1,0 +1,50 @@
+<?php
+
+namespace Modules\Sales\Notifications;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+use Illuminate\Queue\SerializesModels;
+use Modules\Core\Services\StoreSettings;
+use Modules\Sales\Enums\OrderStatus;
+use Modules\Sales\Models\Order;
+use Modules\Sales\Models\OrderItem;
+
+/**
+ * Tells a customer their order was placed, shipped or cancelled.
+ */
+class OrderUpdate extends Notification implements ShouldQueue
+{
+    use Queueable, SerializesModels;
+
+    public function __construct(private readonly Order $order) {}
+
+    /** @return list<string> */
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $store = app(StoreSettings::class)->get('name');
+        $summary = match ($this->order->status) {
+            OrderStatus::Placed => 'Thank you. We have received your order.',
+            OrderStatus::Shipped => 'Your order is on its way.',
+            OrderStatus::Delivered => 'Your order was delivered.',
+            OrderStatus::Cancelled => 'Your order was cancelled.',
+        };
+
+        return (new MailMessage)
+            ->subject("{$store}: order {$this->order->id} {$this->order->status->value}")
+            ->greeting("Order {$this->order->id}")
+            ->line($summary)
+            ->lines($this->order->items->map(fn (OrderItem $item): string => "{$item->quantity} × {$item->product_name}, {$item->variant_title}"))
+            ->line("Total: {$this->order->currency} {$this->order->total}")
+            ->when($this->order->tracking_number, fn (MailMessage $mail, string $number) => $mail->line("Tracking number: {$number}"))
+            ->action('View your order', route('shop.order', $this->order->token))
+            ->salutation($store);
+    }
+}

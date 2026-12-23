@@ -3,9 +3,12 @@ import type { ReactNode } from 'react';
 import type { SharedProps } from '@/types';
 
 const sections = [
+    { label: 'Orders', href: '/admin/orders', permission: 'sales::orders::view' },
+    { label: 'Customers', href: '/admin/customers', permission: 'customers::customers::view' },
     { label: 'Products', href: '/admin/products', permission: 'catalog::products::view' },
     { label: 'Collections', href: '/admin/collections', permission: 'catalog::collections::manage' },
     { label: 'Stock', href: '/admin/stock', permission: 'inventory::stock::view' },
+    { label: 'Shipping', href: '/admin/shipping', permission: 'sales::shipping::manage' },
     { label: 'Shop content', href: '/admin/content', permission: 'storefront::content::manage' },
     { label: 'Users', href: '/admin/users', permission: 'core::users::view' },
     { label: 'Roles', href: '/admin/roles', permission: 'core::roles::manage' },

@@ -51,6 +51,16 @@ class StockRepository
         return StockLevel::query()->where('on_hand', '>', 0)->select('product_variant_id');
     }
 
+    /**
+     * @param  Collection<int, int>  $variantIds
+     * @return Collection<int, int> Quantity by variant. Variants without stock may be missing.
+     */
+    public function totals(Collection $variantIds): Collection
+    {
+        return StockLevel::query()->whereIn('product_variant_id', $variantIds)->groupBy('product_variant_id')
+            ->selectRaw('product_variant_id, sum(on_hand) as total')->pluck('total', 'product_variant_id')->map(fn (int|string $total): int => (int) $total);
+    }
+
     public function onHand(ProductVariant $variant): int
     {
         return (int) StockLevel::query()->where('product_variant_id', $variant->id)->sum('on_hand');

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AddToBag from '@/components/shop/AddToBag';
 import OptionPicker from '@/components/shop/OptionPicker';
 import PhotoGallery from '@/components/shop/PhotoGallery';
 import ProductGrid from '@/components/shop/ProductGrid';
@@ -59,6 +60,7 @@ function Details({ product }: { product: ProductDetails }) {
                         onSelect={(valueId) => select(option, valueId)}
                     />
                 ))}
+                {variant?.isAvailable && <AddToBag key={variant.id} variantId={variant.id} />}
                 {product.description && <p className="max-w-prose whitespace-pre-line">{product.description}</p>}
                 <Specifications rows={product.specifications} />
             </div>

@@ -21,9 +21,27 @@ class Availability
     /** @param  Builder<ProductVariant>  $variants */
     public function onlyInStock(Builder $variants): void
     {
-        if ($this->modules->isEnabled('inventory')) {
+        if ($this->isTracked()) {
             $variants->whereIn('product_variants.id', $this->stock->inStockIds());
         }
+    }
+
+    public function isTracked(): bool
+    {
+        return $this->modules->isEnabled('inventory');
+    }
+
+    /**
+     * How many of each variant can be bought.
+     *
+     * @param  Collection<int, int>  $variantIds
+     * @return Collection<int, int>
+     */
+    public function quantities(Collection $variantIds): Collection
+    {
+        $totals = $this->isTracked() ? $this->stock->totals($variantIds) : null;
+
+        return $variantIds->mapWithKeys(fn (int $id): array => [$id => $totals ? $totals->get($id, 0) : PHP_INT_MAX]);
     }
 
     /**

@@ -5,7 +5,7 @@ Laravel, Inertia and React (TypeScript) web application for Perri Beauty.
 ## Local setup
 
 Requirements are PHP 8.4.1 or later, Composer, Node.js 22.12 or later, the PHP
-`pdo_pgsql` extension, and PostgreSQL.
+`pdo_pgsql` and `intl` extensions, and PostgreSQL.
 
 1. Run `composer install` and `npm install`. For a fresh checkout, copy
    `.env.example` to `.env` and run `php artisan key:generate`.
@@ -18,6 +18,13 @@ Requirements are PHP 8.4.1 or later, Composer, Node.js 22.12 or later, the PHP
 6. For Perri Beauty, load the client's confirmed brand, menu, home page wording,
    collections and lengths. Products start as drafts, without shades or prices:
    `php artisan db:seed --class='Modules\Storefront\Database\Seeders\ClientStorefrontSeeder'`.
+
+Emails are sent by a background worker: run `php artisan queue:work` in another
+terminal. In production, keep it running and also run Laravel's scheduler, which
+deletes bags nobody has touched for 60 days.
+
+Checkout is closed because payments are not connected yet. To test ordering on
+your machine, set `CHECKOUT_OPEN=true` in `.env`. It is ignored in production.
 
 `composer dev` raises PHP's upload limits with `config/php/uploads.ini`. Set the
 same limits in production, or product photos over 2 MB will be refused.
@@ -41,6 +48,13 @@ records, created and named in the admin. Never check a role name in code.
 - `Inventory`: stock per location and its history. It uses Catalog; Catalog must
   never use Inventory, because a store can switch Inventory off.
 - `Storefront`: the public shop, and its home page, menus and information pages
+- `Customers`: shop accounts and saved addresses. They have their own table and
+  sign-in, separate from the users of the admin
+- `Sales`: bag, checkout, orders, shipping zones
+
+A module adds shop pages in `Routes/shop.php`, which use the `shop` middleware
+group. Prices and totals are always worked out on the server, in whole cents
+(`Money`), and orders keep their own copy of names, prices and address.
 
 Everything the shop shows comes from the database. Never write placeholder
 content in code or seeders: leave out a section that has nothing to show.
@@ -60,6 +74,8 @@ function one job:
 - `resources/js/components/forms.tsx`: checkbox lists, save and cancel buttons,
   new password fields, search
 - `resources/js/components/shop`: product and collection grids, swatches, search
+- `resources/js/components/orders.tsx`: order items, totals and tracking
+- `resources/js/lib/money.ts`: writing prices
 - `resources/js/lib/lists.ts`: changing one row of a list in a form
 - `resources/js/layouts`: the admin, sign-in and shop page frames
 - `Notify::success()`, `error()`, `warning()` and `info()`: pop-up notifications

@@ -15,5 +15,9 @@ abstract class ModuleServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom($directory.'/Database/Migrations');
 
         Route::middleware('admin')->prefix('admin')->name('admin.')->group($directory.'/Routes/admin.php');
+
+        if (is_file($directory.'/Routes/shop.php')) {
+            Route::middleware('shop')->name('shop.')->group($directory.'/Routes/shop.php');
+        }
     }
 }

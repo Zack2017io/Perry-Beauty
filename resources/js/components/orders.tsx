@@ -1,0 +1,90 @@
+import type { ReactNode } from 'react';
+import type { Address } from '@/components/shop/AddressFields';
+import { useMoney } from '@/lib/money';
+
+export type OrderStatus = 'placed' | 'shipped' | 'delivered' | 'cancelled';
+
+export const orderStatusLabels: Record<OrderStatus, string> = {
+    placed: 'Placed',
+    shipped: 'Shipped',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled',
+};
+
+export type OrderSummary = { id: number; status: OrderStatus; email: string; currency: string; total: string; createdAt: string };
+export type OrderDetails = OrderSummary & {
+    subtotal: string;
+    shipping_name: string;
+    shipping_price: string;
+    tracking_number: string | null;
+    tracking_url: string | null;
+    address: { [Part in keyof Address]: string | null } & { countryName: string };
+    items: { id: number; product_name: string; variant_title: string; sku: string; price: string; quantity: number; total: string }[];
+};
+
+/** What was ordered and what it cost, for the customer and for the admin. */
+export function OrderContents({ order }: { order: OrderDetails }) {
+    const money = useMoney(order.currency);
+
+    return (
+        <div>
+            <ul>
+                {order.items.map((item) => (
+                    <li key={item.id} className="flex justify-between gap-6 border-b border-primary/15 py-3 text-sm">
+                        <div>
+                            <p className="font-medium">{item.product_name}</p>
+                            <p>
+                                {item.variant_title} · {item.sku}
+                            </p>
+                            <p>
+                                {item.quantity} × {money(item.price)}
+                            </p>
+                        </div>
+                        <p>{money(item.total)}</p>
+                    </li>
+                ))}
+            </ul>
+            <Totals
+                rows={[
+                    ['Subtotal', money(order.subtotal)],
+                    [order.shipping_name, money(order.shipping_price)],
+                ]}
+                total={money(order.total)}
+            />
+        </div>
+    );
+}
+
+export function Totals({ rows, total }: { rows: [string, ReactNode][]; total: string }) {
+    return (
+        <dl className="mt-4 space-y-2 text-sm">
+            {rows.map(([label, amount]) => (
+                <div key={label} className="flex justify-between gap-6">
+                    <dt>{label}</dt>
+                    <dd>{amount}</dd>
+                </div>
+            ))}
+            <div className="flex justify-between gap-6 border-t border-primary/30 pt-3 text-base font-semibold">
+                <dt>Total</dt>
+                <dd>{total}</dd>
+            </div>
+        </dl>
+    );
+}
+
+export function Tracking({ order }: { order: OrderDetails }) {
+    const { tracking_number: number, tracking_url: url } = order;
+
+    return number || url ? (
+        <p className="text-sm">
+            Tracking:{' '}
+            {url ? (
+                <a href={url} rel="noopener noreferrer" className="underline">
+                    {number ?? 'Follow your parcel'}
+                </a>
+            ) : (
+                number
+            )}
+        </p>
+    ) : null;
+}

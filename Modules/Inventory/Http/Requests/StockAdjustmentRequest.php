@@ -14,7 +14,7 @@ class StockAdjustmentRequest extends FormRequest
     {
         return [
             'stock_location_id' => ['required', 'integer', 'exists:stock_locations,id'],
-            'reason' => ['required', Rule::enum(StockReason::class)],
+            'reason' => ['required', Rule::enum(StockReason::class)->only(StockReason::manual())],
             // Counting zero is a real answer; receiving zero is not.
             'quantity' => ['required', 'integer', $this->reason() === StockReason::Counted ? 'min:0' : 'min:1', 'max:1000000'],
             'note' => ['nullable', 'string', 'max:255'],

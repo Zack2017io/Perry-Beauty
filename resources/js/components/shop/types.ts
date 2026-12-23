@@ -4,6 +4,8 @@ export type MenuLink = { label: string; url: string };
 
 export type ShopProps = SharedProps & {
     shop: { tagline: string | null; announcement: string | null; supportEmail: string | null; menus: { header: MenuLink[]; footer: MenuLink[] } };
+    bag: { count: number; canCheckout: boolean };
+    customer: { name: string; email: string } | null;
 };
 
 export type Photo = { id: number; url: string; alt: string; valueId: number | null };

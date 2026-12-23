@@ -1,0 +1,49 @@
+<?php
+
+namespace Modules\Sales\Http\Controllers;
+
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Catalog\Models\ProductVariant;
+use Modules\Core\Services\Notify;
+use Modules\Sales\Http\Requests\BagItemRequest;
+use Modules\Sales\Services\Bag;
+use Modules\Sales\Services\BagPresenter;
+
+class BagController
+{
+    public function __construct(private readonly Bag $bag) {}
+
+    public function show(BagPresenter $presenter): Response
+    {
+        return Inertia::render('shop/Bag', ['contents' => $presenter->present($this->bag->lines())]);
+    }
+
+    public function store(BagItemRequest $request, ProductVariant $variant): RedirectResponse
+    {
+        $this->bag->add($variant, $request->integer('quantity'));
+
+        if ($request->boolean('buy_now')) {
+            return to_route('shop.checkout');
+        }
+
+        Notify::success("{$variant->product->name} is in your bag.");
+
+        return back();
+    }
+
+    public function update(BagItemRequest $request, ProductVariant $variant): RedirectResponse
+    {
+        $this->bag->setQuantity($variant, $request->integer('quantity'));
+
+        return to_route('shop.bag');
+    }
+
+    public function destroy(int $variant): RedirectResponse
+    {
+        $this->bag->remove($variant);
+
+        return to_route('shop.bag');
+    }
+}

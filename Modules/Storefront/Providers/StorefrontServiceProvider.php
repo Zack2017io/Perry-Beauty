@@ -10,8 +10,9 @@ class StorefrontServiceProvider extends ModuleServiceProvider
 {
     public function boot(): void
     {
-        $this->loadModule(__DIR__.'/..');
+        // Every module's shop routes use this group. Modules can add to it.
+        Route::middlewareGroup('shop', ['web', ShareShopLayout::class]);
 
-        Route::middleware(['web', ShareShopLayout::class])->name('shop.')->group(__DIR__.'/../Routes/shop.php');
+        $this->loadModule(__DIR__.'/..');
     }
 }

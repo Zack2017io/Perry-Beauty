@@ -9,6 +9,7 @@
     ],
     "license": "MIT",
     "require": {
+        "ext-intl": "*",
         "php": "^8.4.1",
         "ext-pdo_pgsql": "*",
         "inertiajs/inertia-laravel": "^3.8",

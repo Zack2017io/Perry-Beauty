@@ -16,7 +16,7 @@
 
 @layer base {
     body {
-        @apply bg-background text-primary antialiased;
+        @apply bg-background text-primary lining-nums antialiased;
     }
 
     :focus-visible {

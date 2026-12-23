@@ -36,7 +36,11 @@ export function ShopSection({ heading, level: Heading = 'h2', children }: { head
 }
 
 function Header() {
-    const { store, shop } = usePage<ShopProps>().props;
+    const { store, shop, bag, customer } = usePage<ShopProps>().props;
+    const ownLinks = [
+        { label: customer ? 'Account' : 'Sign in', url: '/account' },
+        { label: bag.count > 0 ? `Bag (${bag.count})` : 'Bag', url: '/bag' },
+    ];
 
     return (
         <header>
@@ -47,6 +51,7 @@ function Header() {
                 </Link>
                 <Menu label="Main" links={shop.menus.header} className="gap-x-8 lg:grow" />
                 <SearchBox />
+                <Menu label="Your account and bag" links={ownLinks} className="gap-x-6" />
             </div>
         </header>
     );

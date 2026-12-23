@@ -48,7 +48,7 @@ class StockController
             'variant' => [...$variant->only(['id', 'title', 'sku']), 'product' => $variant->product->name],
             'locations' => $this->locations(),
             'onHand' => (object) $this->stock->onHandByLocation([$variant->id])->get($variant->id, collect())->all(),
-            'reasons' => array_map(fn (StockReason $reason): array => ['value' => $reason->value, 'label' => $reason->label()], StockReason::cases()),
+            'reasons' => array_map(fn (StockReason $reason): array => ['value' => $reason->value, 'label' => $reason->label()], StockReason::manual()),
             'movements' => StockMovement::query()->where('product_variant_id', $variant->id)->with('user:id,name', 'location')
                 ->latest('id')->simplePaginate(25)
                 ->through(fn (StockMovement $movement): array => [
